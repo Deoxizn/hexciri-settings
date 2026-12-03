@@ -60,7 +60,8 @@ jobs:
           tar tzf hexciri-settings-x86_64.tar.gz
       - name: Publish the release (tagged by commit SHA)
         env:
-          GH_TOKEN: GH_REPO: Deoxizn/hexciri-settings
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Deoxizn/hexciri-settings
         run: |
           SHA="${{ github.sha }}"
           if ! gh release view "$SHA" >/dev/null 2>&1; then
