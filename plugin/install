@@ -6,12 +6,15 @@
 # this runs in a terminal.
 #
 # Prebuilt first: before building, it tries a prebuilt binary for this
-# checkout from the plugin's GitHub Releases, tagged by the checkout's git
-# HEAD SHA (the same SHA the installed marker records, so a prebuilt and a
-# source build are interchangeable to status()). The release asset is
+# checkout from the plugin's GitHub Releases, tagged sha-<HEAD SHA> (the
+# installed marker still records the raw SHA, so a prebuilt and a source
+# build are interchangeable to status()). The release asset is
 # hexciri-settings-x86_64.tar.gz (binary, desktop entry, icon, uninstall
 # script) plus hexciri-settings-x86_64.tar.gz.sha256, at
-#   https://github.com/Deoxizn/hexciri-settings/releases/download/<sha>/
+#   https://github.com/Deoxizn/hexciri-settings/releases/download/sha-<sha>/
+# The sha- prefix is required: GitHub rejects release tags that are a bare
+# 40-hex SHA (HTTP 422, "branch or tag names consisting of 40 or 64 hex
+# characters are not allowed").
 # A prebuilt must be published on every settings commit AND on Arch Qt6
 # soname bumps, or the download 404s and the source build runs instead.
 # The downloaded tarball is checksum-verified, then the binary is verified
@@ -72,13 +75,16 @@ missing_tools() {
   pacman -T "${TOOLS[@]}" 2>/dev/null | tr "\n" " " | sed "s/ *$//" || true
 }
 
-# The release tag is the checkout's git HEAD SHA. A checkout that is not
-# a git repo falls back to the manifest version in source_version(), and
-# no release is tagged by a version string, so there is nothing to fetch.
+# The release tag is sha-<HEAD SHA>. GitHub forbids a bare 40-hex SHA as
+# a tag name (HTTP 422), so the sha- prefix is part of the tag. A checkout
+# that is not a git repo falls back to the manifest version in
+# source_version(), and no release is tagged by a version string, so there
+# is nothing to fetch. The installed marker still records the raw SHA
+# (source_version), not the tag; only the download URL uses the tag.
 prebuilt_tag() {
   local sha
   sha=$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)
-  [[ $sha =~ ^[0-9a-f]{40}$ ]] && printf '%s' "$sha" || return 1
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] && printf 'sha-%s' "$sha" || return 1
 }
 
 prebuilt_base_url() {
