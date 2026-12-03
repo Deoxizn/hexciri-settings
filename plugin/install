@@ -5,11 +5,30 @@
 # sudo is needed except to add missing build tools, which only happens when
 # this runs in a terminal.
 #
+# Prebuilt first: before building, it tries a prebuilt binary for this
+# checkout from the plugin's GitHub Releases, tagged by the checkout's git
+# HEAD SHA (the same SHA the installed marker records, so a prebuilt and a
+# source build are interchangeable to status()). The release asset is
+# hexciri-settings-x86_64.tar.gz (binary, desktop entry, icon, uninstall
+# script) plus hexciri-settings-x86_64.tar.gz.sha256, at
+#   https://github.com/Deoxizn/hexciri-settings/releases/download/<sha>/
+# A prebuilt must be published on every settings commit AND on Arch Qt6
+# soname bumps, or the download 404s and the source build runs instead.
+# The downloaded tarball is checksum-verified, then the binary is verified
+# (`--version` must print the manifest version, `ldd` must show no missing
+# library); ANY failure falls back to the source build. No prebuilt, no
+# network, a bad checksum, or a stale-Qt binary all land in the same place:
+# the qmake6 + make build below, unchanged.
+#
 #   install            build and install (asks to add missing tools)
 #   install --status   print one word: current, build, needs-tools, or package
 #   install --quiet    build and install without asking; exit 3 if tools are
 #                      missing, 4 if another install is already running
 #   install --home D   install under D instead of $HOME (for testing)
+#
+# Env overrides (sims/tests): HEXCIRI_SETTINGS_PREBUILT_BASE_URL (release
+# dir URL; point it at a file:// dir or local server to test the download
+# path), HEXCIRI_SETTINGS_PREBUILT=0 to skip the download attempt.
 
 set -euo pipefail
 
@@ -30,7 +49,7 @@ while (( $# > 0 )); do
   --status) MODE=status; shift ;;
   --quiet) QUIET=1; shift ;;
   --home) TARGET_HOME="$2"; shift 2 ;;
-  -h | --help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h | --help) grep -A4 '^#   install' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "install: unknown option $1" >&2; exit 2 ;;
   esac
 done
@@ -53,6 +72,30 @@ missing_tools() {
   pacman -T "${TOOLS[@]}" 2>/dev/null | tr "\n" " " | sed "s/ *$//" || true
 }
 
+# The release tag is the checkout's git HEAD SHA. A checkout that is not
+# a git repo falls back to the manifest version in source_version(), and
+# no release is tagged by a version string, so there is nothing to fetch.
+prebuilt_tag() {
+  local sha
+  sha=$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] && printf '%s' "$sha" || return 1
+}
+
+prebuilt_base_url() {
+  printf '%s' "${HEXCIRI_SETTINGS_PREBUILT_BASE_URL:-https://github.com/Deoxizn/hexciri-settings/releases/download}"
+}
+
+# Cheap reachability probe for status(): a HEAD request for the tarball.
+# Only used when the build tools are missing, so a machine that can build
+# never pays a network round trip just to answer --status.
+prebuilt_available() {
+  local tag
+  [[ ${HEXCIRI_SETTINGS_PREBUILT:-1} != "0" ]] || return 1
+  command -v curl >/dev/null 2>&1 || return 1
+  tag=$(prebuilt_tag) || return 1
+  curl -fsSI --max-time 10 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz" >/dev/null 2>&1
+}
+
 status() {
   # Someone who installed the Arch package keeps it; the plugin doesn't
   # put a second copy ahead of it on the PATH.
@@ -61,7 +104,14 @@ status() {
   elif [[ -x $BIN && -f $STATE/installed && $(cat "$STATE/installed") == "$(source_version)" ]]; then
     echo current
   elif [[ -n $(missing_tools) ]]; then
-    echo needs-tools
+    # No build tools, but a prebuilt binary for this checkout would
+    # install without them: report build so the installer runs and
+    # tries the download instead of prompting for tools.
+    if prebuilt_available; then
+      echo build
+    else
+      echo needs-tools
+    fi
   else
     echo build
   fi
@@ -88,39 +138,112 @@ if [[ $(status) == current ]]; then
   exit 0
 fi
 
-missing=$(missing_tools)
-if [[ -n $missing ]]; then
-  if (( QUIET )); then
-    echo "Settings needs these packages to build: $missing" >&2
-    exit 3
+# Try the prebuilt binary for this checkout. Returns 0 with BIN_SRC,
+# DESKTOP_SRC and ICON_SRC set when a verified tarball is extracted;
+# returns 1 on ANY failure (no release, no network, bad checksum,
+# --version or ldd mismatch) and the caller falls back to the source
+# build. Nothing is installed by this function: verification runs on
+# the extracted copies first, and the shared put() section below does
+# the installing, exactly as for a source build.
+try_prebuilt() {
+  local tag expected_ver tmp_dir extract_dir
+  [[ ${HEXCIRI_SETTINGS_PREBUILT:-1} != "0" ]] || return 1
+  command -v curl >/dev/null 2>&1 || return 1
+  tag=$(prebuilt_tag) || return 1
+  expected_ver=$(jq -r '.version' "$SRC/manifest.json" 2>/dev/null) || return 1
+  [[ -n $expected_ver && $expected_ver != null ]] || return 1
+  tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/hexciri-settings-prebuilt.XXXXXX") || return 1
+  echo "Downloading prebuilt Settings for $tag…"
+  if ! curl -fsSL --max-time 120 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz" -o "$tmp_dir/hexciri-settings-x86_64.tar.gz" 2>"$tmp_dir/curl.log" \
+    || ! curl -fsSL --max-time 120 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz.sha256" -o "$tmp_dir/hexciri-settings-x86_64.tar.gz.sha256" 2>>"$tmp_dir/curl.log"; then
+    echo "Prebuilt Settings not available ($tag: no release published yet or no network), building from source instead." >&2
+    rm -rf "$tmp_dir"
+    return 1
   fi
-  echo "Settings needs these packages to build:"
-  echo "  $missing"
-  # shellcheck disable=SC2086
-  hexciri-pkg-add $missing
-fi
+  if ! (cd "$tmp_dir" && sha256sum -c hexciri-settings-x86_64.tar.gz.sha256 >/dev/null 2>&1); then
+    echo "Prebuilt Settings checksum mismatch, building from source instead." >&2
+    rm -rf "$tmp_dir"
+    return 1
+  fi
+  extract_dir="$tmp_dir/extract"
+  mkdir -p "$extract_dir"
+  if ! tar xzf "$tmp_dir/hexciri-settings-x86_64.tar.gz" -C "$extract_dir" 2>/dev/null \
+    || [[ ! -f $extract_dir/hexciri-settings || ! -f $extract_dir/hexciri-settings.desktop \
+    || ! -f $extract_dir/hexciri-settings.svg || ! -f $extract_dir/uninstall ]]; then
+    echo "Prebuilt Settings tarball is incomplete, building from source instead." >&2
+    rm -rf "$tmp_dir"
+    return 1
+  fi
+  chmod +x "$extract_dir/hexciri-settings" || {
+    echo "Prebuilt Settings tarball binary is not usable, building from source instead." >&2
+    rm -rf "$tmp_dir"
+    return 1
+  }
+  # Verify the dropped-in binary before installing it: it must report
+  # the manifest version, and it must link against libraries this
+  # machine actually has (a prebuilt from before an Arch Qt6 soname
+  # bump fails ldd here and falls back to the source build).
+  if [[ $("$extract_dir/hexciri-settings" --version 2>/dev/null) != "hexciri-settings $expected_ver" ]]; then
+    echo "Prebuilt Settings --version is not $expected_ver, building from source instead." >&2
+    rm -rf "$tmp_dir"
+    return 1
+  fi
+  if ldd "$extract_dir/hexciri-settings" 2>/dev/null | grep -q "not found"; then
+    echo "Prebuilt Settings links against libraries this machine does not have (stale Qt?), building from source instead." >&2
+    rm -rf "$tmp_dir"
+    return 1
+  fi
+  # Keep the extracted tree until the put() section below has installed
+  # from it; PREBUILT_TMP is removed at the end of the script.
+  PREBUILT_TMP="$tmp_dir"
+  BIN_SRC="$extract_dir/hexciri-settings"
+  DESKTOP_SRC="$extract_dir/hexciri-settings.desktop"
+  ICON_SRC="$extract_dir/hexciri-settings.svg"
+  echo "Prebuilt Settings verified (version $expected_ver)."
+  return 0
+}
 
-echo "Building Settings…"
-# From scratch each time, so a build that was cut short can't leave stale
-# objects behind for the next one; it takes seconds.
-rm -rf "$BUILD"
-mkdir -p "$BUILD"
-cd "$BUILD"
-# qmake6 must exist and the .pro must be in SRC; either missing used to
-# die silently under set -e (qmake output went to /dev/null, build.log
-# never existed), so the install warn pointed at an empty log.
-command -v qmake6 >/dev/null 2>&1 || { echo "Settings build failed: qmake6 not found (package qt6-base)" >&2; exit 1; }
-[[ -f "$SRC/hexciri-settings.pro" ]] || { echo "Settings build failed: $SRC/hexciri-settings.pro not found (SRC=$SRC)" >&2; exit 1; }
-qmake6 "$SRC/hexciri-settings.pro" >"$BUILD/build.log" 2>&1 || {
-  tail -n 30 "$BUILD/build.log" >&2
-  echo "qmake failed; the full log is $BUILD/build.log" >&2
-  exit 1
-}
-make -j"$(nproc)" >>"$BUILD/build.log" 2>&1 || {
-  tail -n 30 "$BUILD/build.log" >&2
-  echo "The build failed; the full log is $BUILD/build.log" >&2
-  exit 1
-}
+# Sources for the shared install section: the source build's outputs by
+# default, overridden by try_prebuilt() above.
+BIN_SRC="$BUILD/hexciri-settings"
+DESKTOP_SRC="$SRC/pkgbuild/hexciri-settings.desktop"
+ICON_SRC="$SRC/pkgbuild/hexciri-settings.svg"
+
+if ! try_prebuilt; then
+  missing=$(missing_tools)
+  if [[ -n $missing ]]; then
+    if (( QUIET )); then
+      echo "Settings needs these packages to build: $missing" >&2
+      exit 3
+    fi
+    echo "Settings needs these packages to build:"
+    echo "  $missing"
+    # shellcheck disable=SC2086
+    hexciri-pkg-add $missing
+  fi
+
+  echo "Building Settings…"
+  # From scratch each time, so a build that was cut short can't leave stale
+  # objects behind for the next one; it takes seconds.
+  rm -rf "$BUILD"
+  mkdir -p "$BUILD"
+  cd "$BUILD"
+  # qmake6 must exist and the .pro must be in SRC; either missing used to
+  # die silently under set -e (qmake output went to /dev/null, build.log
+  # never existed), so the install warn pointed at an empty log.
+  command -v qmake6 >/dev/null 2>&1 || { echo "Settings build failed: qmake6 not found (package qt6-base)" >&2; exit 1; }
+  [[ -f "$SRC/hexciri-settings.pro" ]] || { echo "Settings build failed: $SRC/hexciri-settings.pro not found (SRC=$SRC)" >&2; exit 1; }
+  qmake6 "$SRC/hexciri-settings.pro" >"$BUILD/build.log" 2>&1 || {
+    tail -n 30 "$BUILD/build.log" >&2
+    echo "qmake failed; the full log is $BUILD/build.log" >&2
+    exit 1
+  }
+  make -j"$(nproc)" >>"$BUILD/build.log" 2>&1 || {
+    tail -n 30 "$BUILD/build.log" >&2
+    echo "The build failed; the full log is $BUILD/build.log" >&2
+    exit 1
+  }
+fi
 
 # Each file is written beside its target and renamed into place, so a
 # Settings that is open keeps running and the launcher never sees half a file.
@@ -152,22 +275,26 @@ if [[ $BIN == *$'\n'* ]]; then
   exit 1
 fi
 
-put 755 "$BUILD/hexciri-settings" "$BIN"
+put 755 "$BIN_SRC" "$BIN"
 # Written line by line rather than with sed, so nothing in the path can be
 # read as part of a sed command.
+mkdir -p "$BUILD"
 exec_arg=$(desktop_exec_arg "$BIN")
 while IFS= read -r line || [[ -n $line ]]; do
   [[ $line == Exec=hexciri-settings* ]] && line="Exec=$exec_arg${line#Exec=hexciri-settings}"
   printf '%s\n' "$line"
-done <"$SRC/pkgbuild/hexciri-settings.desktop" >"$BUILD/hexciri-settings.desktop"
+done <"$DESKTOP_SRC" >"$BUILD/hexciri-settings.desktop"
 put 644 "$BUILD/hexciri-settings.desktop" "$APPS/hexciri-settings.desktop"
 # Settings draws its icon in the theme's colors when it starts; until then
 # the packaged one stands in.
-[[ -f $ICONS/hexciri-settings.svg ]] || put 644 "$SRC/pkgbuild/hexciri-settings.svg" "$ICONS/hexciri-settings.svg"
+[[ -f $ICONS/hexciri-settings.svg ]] || put 644 "$ICON_SRC" "$ICONS/hexciri-settings.svg"
 put 755 "$SRC/plugin/uninstall" "$STATE/uninstall"
 mkdir -p "$STATE"
 source_version >"$STATE/installed"
 
 command -v update-desktop-database >/dev/null && update-desktop-database -q "$APPS" 2>/dev/null || true
+
+# The prebuilt extraction tree is only needed until the put()s above.
+if [[ -n ${PREBUILT_TMP:-} ]]; then rm -rf "$PREBUILT_TMP"; fi
 
 echo "Settings is installed. Find it in the app launcher (Super + Space)."
