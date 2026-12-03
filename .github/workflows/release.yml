@@ -1,13 +1,15 @@
 # Builds the Hexciri Settings Qt binary on Arch and publishes it as a
-# prebuilt release, tagged by the commit SHA.
+# prebuilt release, tagged sha-<commit SHA>.
 #
 # Why SHA tags: plugin/install records the plugin checkout's git HEAD SHA
 # in ~/.local/share/hexciri-settings/installed, and status() compares
 # against it. The download URL is therefore
-#   https://github.com/Deoxizn/hexciri-settings/releases/download/<sha>/hexciri-settings-x86_64.tar.gz
-# so the release tag MUST be the full 40-char HEAD SHA of the commit that
-# produced the binary. A version tag (1.6.5) would not work: two different
-# commits share one version, and status() would never see the new one.
+#   https://github.com/Deoxizn/hexciri-settings/releases/download/sha-<sha>/hexciri-settings-x86_64.tar.gz
+# so the release tag MUST be derived from the full 40-char HEAD SHA of
+# the commit that produced the binary. A version tag (1.6.5) would not
+# work: two different commits share one version, and status() would never
+# see the new one. The tag is sha-<sha>, not the bare SHA: GitHub rejects
+# release tags that are a bare 40-hex string (HTTP 422).
 #
 # Triggers: every push to master (a new commit needs a new prebuilt or
 # every update falls back to the source build), manual dispatch, and a
@@ -58,13 +60,14 @@ jobs:
           sha256sum hexciri-settings-x86_64.tar.gz > hexciri-settings-x86_64.tar.gz.sha256
           cat hexciri-settings-x86_64.tar.gz.sha256
           tar tzf hexciri-settings-x86_64.tar.gz
-      - name: Publish the release (tagged by commit SHA)
+      - name: Publish the release (tagged sha-<commit SHA>)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: Deoxizn/hexciri-settings
         run: |
           SHA="${{ github.sha }}"
-          if ! gh release view "$SHA" >/dev/null 2>&1; then
-            gh release create "$SHA" --title "hexciri-settings $SHA" --notes "Prebuilt Hexciri Settings $(jq -r .version manifest.json) for commit $SHA (Arch x86_64, Qt6). plugin/install downloads this tarball first and falls back to the source build on any failure."
+          TAG="sha-$SHA"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "hexciri-settings $SHA" --notes "Prebuilt Hexciri Settings $(jq -r .version manifest.json) for commit $SHA (Arch x86_64, Qt6). plugin/install downloads this tarball first and falls back to the source build on any failure."
           fi
-          gh release upload "$SHA" hexciri-settings-x86_64.tar.gz hexciri-settings-x86_64.tar.gz.sha256 --clobber
+          gh release upload "$TAG" hexciri-settings-x86_64.tar.gz hexciri-settings-x86_64.tar.gz.sha256 --clobber
