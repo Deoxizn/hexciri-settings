@@ -67,11 +67,14 @@ SettingsPage {
 
     // A display's whole entry as it is now: what Settings saved for it
     // (so choices like adaptive sync carry over), with the mode, place,
-    // scale, and rotation it has.
+    // scale, and rotation it has. The mode is the saved choice, not the
+    // live rate: a display can be running a fallback rate (60Hz after a
+    // reboot) while the saved mode is faster, and writing the live rate
+    // would bake the fallback in as the new saved mode.
     function configFor(m) {
         const c = Object.assign({}, m.saved || {})
         delete c.disabled
-        c.mode = m.width + "x" + m.height + "@" + Number(m.refreshRate).toFixed(2)
+        if (!c.mode) c.mode = m.width + "x" + m.height + "@" + Number(m.refreshRate).toFixed(2)
         c.position = m.x + "x" + m.y
         c.scale = m.scale
         c.transform = m.transform
@@ -119,6 +122,11 @@ SettingsPage {
             if (!m) continue
             const c = configFor(m)
             c.position = p.x + "x" + p.y
+            // A drag moves the display only: never write a mode from it.
+            // Keep the saved mode, or omit it (the renderer falls back to
+            // "preferred") when nothing was ever chosen, instead of baking
+            // in the live rate.
+            if (!m.saved || !m.saved.mode) delete c.mode
             map[m.key] = c
             touched.push(m)
         }
