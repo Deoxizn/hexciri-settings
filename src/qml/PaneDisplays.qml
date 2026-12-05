@@ -78,6 +78,20 @@ SettingsPage {
         c.position = m.x + "x" + m.y
         c.scale = m.scale
         c.transform = m.transform
+        // Colour/HDR choices the display is already running with carry over
+        // when nothing was ever saved for them: the Advanced controls show
+        // the live values, and a user who never touched them still expects
+        // the generated rule to match what they see. An explicit saved
+        // choice wins (it is already in `c` from m.saved). The colour mode
+        // is only carried over when it is not the default, so a plain sRGB
+        // display does not get a redundant cm baked in.
+        if (c.vrr === undefined && typeof m.vrr === "number") c.vrr = m.vrr
+        if (c.cm === undefined && m.cm && m.cm !== "srgb" && m.cm !== "auto") c.cm = m.cm
+        if (c.bitdepth === undefined && m.tenBit === true) c.bitdepth = 10
+        if (c.sdrbrightness === undefined && typeof m.sdrBrightness === "number") c.sdrbrightness = m.sdrBrightness
+        if (c.sdrsaturation === undefined && typeof m.sdrSaturation === "number") c.sdrsaturation = m.sdrSaturation
+        if (c.sdr_min_luminance === undefined && typeof m.sdrMinLuminance === "number") c.sdr_min_luminance = m.sdrMinLuminance
+        if (c.sdr_max_luminance === undefined && typeof m.sdrMaxLuminance === "number") c.sdr_max_luminance = m.sdrMaxLuminance
         return c
     }
     // What to put back for `list` if a change is undone: what was saved, or
@@ -419,7 +433,7 @@ SettingsPage {
             OmaToggle {
                 checked: advanced.saved.bitdepth === 10 || (!!page.selected && page.selected.tenBit === true)
                 interactive: !page.applying
-                onToggled: page.apply({ bitdepth: checked ? null : 10 })
+                onToggled: page.apply({ bitdepth: checked ? 10 : null })
                 Accessible.name: qsTr("10-bit color")
             }
         }

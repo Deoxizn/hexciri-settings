@@ -1239,6 +1239,8 @@ QVariant Store::list(const QString &name) {
                           {"cm", o.value("colorManagementPreset").toString()},
                           {"sdrBrightness", o.value("sdrBrightness").toDouble(1)},
                           {"sdrSaturation", o.value("sdrSaturation").toDouble(1)},
+                          {"sdrMinLuminance", o.value("sdrMinLuminance").toDouble(0.2)},
+                          {"sdrMaxLuminance", o.value("sdrMaxLuminance").toInt(80)},
                           {"primary", state.value("primary").toString() == key || state.value("primary").toString() == connector},
                           {"workspaces", assigned},
                           {"physicalWidth", o.value("physicalWidth").toInt()}, {"physicalHeight", o.value("physicalHeight").toInt()}});

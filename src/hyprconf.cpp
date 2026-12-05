@@ -206,9 +206,10 @@ QString renderLua(const QJsonObject &state) {
                 fields << "bitdepth = 10";
             static const QStringList presets{"auto", "srgb", "wide", "hdr", "hdredid"};
             const QString cm = m.value("cm").toString();
+            const bool hdr = cm.startsWith("hdr");
             if (presets.contains(cm)) {
                 fields << "cm = " + luaString(cm);
-                if (cm.startsWith("hdr")) {
+                if (hdr) {
                     const double brightness = m.value("sdrbrightness").toDouble(0);
                     const double saturation = m.value("sdrsaturation").toDouble(0);
                     if (brightness >= 0.5 && brightness <= 2)
@@ -217,11 +218,64 @@ QString renderLua(const QJsonObject &state) {
                         fields << "sdrsaturation = " + luaNumber(saturation);
                 }
             }
+            // HDR colour: the UI shows these when HDR is on, so the generated
+            // rule must carry them too. supports_* force the monitor's
+            // HDR/wide-gamut capability on when the preset is HDR; the
+            // luminance caps come from the stored state (EDID values the
+            // backend captured), and Hyprland falls back to the EDID itself
+            // when they are absent, so they are only written when present.
+            if (m.contains("supports_wide_color")) {
+                const int v = m.value("supports_wide_color").toInt(0);
+                if (v >= -1 && v <= 1)
+                    fields << "supports_wide_color = " + QString::number(v);
+            } else if (hdr) {
+                fields << "supports_wide_color = 1";
+            }
+            if (m.contains("supports_hdr")) {
+                const int v = m.value("supports_hdr").toInt(0);
+                if (v >= -1 && v <= 1)
+                    fields << "supports_hdr = " + QString::number(v);
+            } else if (hdr) {
+                fields << "supports_hdr = 1";
+            }
+            if (m.contains("sdr_min_luminance")) {
+                const double v = m.value("sdr_min_luminance").toDouble(-1);
+                if (v >= 0)
+                    fields << "sdr_min_luminance = " + luaNumber(v);
+            }
+            if (m.contains("sdr_max_luminance")) {
+                const int v = m.value("sdr_max_luminance").toInt(-1);
+                if (v >= 0)
+                    fields << "sdr_max_luminance = " + QString::number(v);
+            }
+            if (m.contains("min_luminance")) {
+                const double v = m.value("min_luminance").toDouble(-1);
+                if (v >= 0)
+                    fields << "min_luminance = " + luaNumber(v);
+            }
+            if (m.contains("max_luminance")) {
+                const int v = m.value("max_luminance").toInt(-1);
+                if (v >= 0)
+                    fields << "max_luminance = " + QString::number(v);
+            }
+            if (m.contains("max_avg_luminance")) {
+                const int v = m.value("max_avg_luminance").toInt(-1);
+                if (v >= 0)
+                    fields << "max_avg_luminance = " + QString::number(v);
+            }
         }
         monitorLines << "hl.monitor({ " + fields.join(", ") + " })\n";
     }
-    if (!monitorLines.isEmpty())
+    if (!monitorLines.isEmpty()) {
+        // Fallback for any display no specific rule matches: the old
+        // Screens config carried one (output "", preferred, auto, auto),
+        // and Hyprland only uses an empty output when nothing else
+        // matches, so a display whose EDID is late (a converter, a slow
+        // link) still gets a sane mode and position instead of whatever
+        // the compositor guesses. It goes last, after every specific rule.
+        monitorLines << "hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = 1 })\n";
         out += "\n" + monitorLines.join("");
+    }
 
     // Which display each workspace opens on. The lowest workspace a display
     // has is the one it shows when it connects; the main display starts on
