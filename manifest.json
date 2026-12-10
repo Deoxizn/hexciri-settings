@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "pizza.dirty.settings",
   "name": "Hexciri Settings",
-  "version": "1.6.5",
+  "version": "1.7.0",
   "author": "Khalid Alhazmi",
   "license": "MIT",
   "description": "Hexciri Settings, like System Settings on a Mac: Wi-Fi, sound, displays, keyboard, appearance, the bar, the Hexciri menu, and more, without editing config files. Forked from ipkalid/omarchy-settings, shipped as a Hexciri shell plugin (service kind): enabling it builds the app, no bar widget.",
