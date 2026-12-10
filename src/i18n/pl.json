@@ -1509,5 +1509,7 @@
   "Corner": "Narożnik",
   "Line": "Linia",
   "Lock screen style": "Styl ekranu blokady",
-  "Plain": "Prosty"
+  "Plain": "Prosty",
+  "On: disk unlocks and wakes from sleep without a password": "On: disk unlocks and wakes from sleep without a password",
+  "Passwordless login": "Passwordless login"
 }

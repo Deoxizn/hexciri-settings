@@ -1473,5 +1473,7 @@
   "Corner": "Angolo",
   "Line": "Linea",
   "Lock screen style": "Stile della schermata di blocco",
-  "Plain": "Semplice"
+  "Plain": "Semplice",
+  "On: disk unlocks and wakes from sleep without a password": "On: disk unlocks and wakes from sleep without a password",
+  "Passwordless login": "Passwordless login"
 }

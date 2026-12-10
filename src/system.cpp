@@ -173,6 +173,7 @@ QVariant Store::listSystem(const QString &name) {
             {"dockerSudoless", dockerSudoless},
             {"dockerAfterRestart", dockerSudoless != sessionHasDocker},
             {"passwordlessSudo", run("hexciri-sudo-passwordless", {"--active"}, 5000).ok()},
+            {"passwordlessLogin", run("hexciri-setup-security-passwordless-login", {"--active"}, 5000).ok()},
             {"directBoot", !output("hexciri-boot-direct", {"--number"}).isEmpty()},
             {"directBootSupported", directBootProblem().isEmpty()},
             {"directBootProblem", directBootProblem()}};
@@ -303,6 +304,8 @@ QStringList Store::terminalCommand(const QString &id) {
         {"dockerRemove", {"hexciri-remove-security-sudoless-docker"}},
         {"sudoPasswordless", {"hexciri-sudo-passwordless"}},
         {"sudoPasswordlessOff", {"hexciri-sudo-passwordless", "--disable"}},
+        {"passwordlessLogin", {"hexciri-setup-security-passwordless-login"}},
+        {"passwordlessLoginOff", {"hexciri-setup-security-passwordless-login", "--disable"}},
         {"directBoot", {"hexciri-setup-direct-boot"}},
         {"gitSetup", {"hexciri-setup-git"}},
         {"githubLogin", {"gh", "auth", "login", "--web", "--git-protocol", "https"}},

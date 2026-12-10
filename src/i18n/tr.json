@@ -1437,5 +1437,7 @@
   "Corner": "Köşe",
   "Line": "Çizgi",
   "Lock screen style": "Kilit ekranı stili",
-  "Plain": "Sade"
+  "Plain": "Sade",
+  "On: disk unlocks and wakes from sleep without a password": "On: disk unlocks and wakes from sleep without a password",
+  "Passwordless login": "Passwordless login"
 }

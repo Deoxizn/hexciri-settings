@@ -1401,5 +1401,7 @@
   "Corner": "角落",
   "Line": "线条",
   "Lock screen style": "锁定屏幕样式",
-  "Plain": "简洁"
+  "Plain": "简洁",
+  "On: disk unlocks and wakes from sleep without a password": "On: disk unlocks and wakes from sleep without a password",
+  "Passwordless login": "Passwordless login"
 }

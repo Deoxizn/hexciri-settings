@@ -1581,5 +1581,7 @@
   "Corner": "زاوية",
   "Line": "خط",
   "Lock screen style": "نمط شاشة القفل",
-  "Plain": "بسيط"
+  "Plain": "بسيط",
+  "On: disk unlocks and wakes from sleep without a password": "On: disk unlocks and wakes from sleep without a password",
+  "Passwordless login": "Passwordless login"
 }

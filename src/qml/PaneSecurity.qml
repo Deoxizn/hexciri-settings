@@ -72,6 +72,15 @@ SettingsPage {
             setup: "fido2"
             remove: "fido2Remove"
         }
+        SetupRow {
+            label: qsTr("Passwordless login")
+            sublabel: page.sec.passwordlessLogin ? qsTr("On: disk unlocks and wakes from sleep without a password")
+                                                 : qsTr("Off")
+            glyph: "\u{F033F}"
+            on: page.sec.passwordlessLogin === true
+            setup: "passwordlessLogin"
+            remove: "passwordlessLoginOff"
+        }
     }
 
     SettingsGroup {
