@@ -1398,8 +1398,8 @@
   "Screen recordings folder": "录屏文件夹",
   "Hexciri's default mise tools": "Hexciri 的默认 mise 工具",
   "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "编程智能体、gh、Node 和 uv，各自在首次运行时安装。你自己用 mise 设置的工具无论如何都会保留。",
-  "Corner": "Corner",
-  "Line": "Line",
-  "Lock screen style": "Lock screen style",
-  "Plain": "Plain"
+  "Corner": "角落",
+  "Line": "线条",
+  "Lock screen style": "锁定屏幕样式",
+  "Plain": "简洁"
 }

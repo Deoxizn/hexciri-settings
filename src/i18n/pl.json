@@ -1506,8 +1506,8 @@
   "Screen recordings folder": "Folder nagrań ekranu",
   "Hexciri's default mise tools": "Domyślne narzędzia mise Hexciri",
   "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Agenci programistyczni, gh, Node i uv, każde instalowane przy pierwszym uruchomieniu. Narzędzia skonfigurowane przez ciebie w mise zostają w obu przypadkach.",
-  "Corner": "Corner",
-  "Line": "Line",
-  "Lock screen style": "Lock screen style",
-  "Plain": "Plain"
+  "Corner": "Narożnik",
+  "Line": "Linia",
+  "Lock screen style": "Styl ekranu blokady",
+  "Plain": "Prosty"
 }
