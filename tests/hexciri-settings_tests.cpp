@@ -291,11 +291,11 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.write("desktop.barVisible", "false"), QString());
-        QVERIFY(sys.calls.contains("omarchy-toggle-bar on"));
+        QVERIFY(sys.calls.contains("hexciri-toggle-bar on"));
         QCOMPARE(store.write("lock.screensaver", true), QString());
-        QVERIFY(sys.calls.contains("omarchy-toggle screensaver-off off"));
+        QVERIFY(sys.calls.contains("hexciri-toggle screensaver-off off"));
         QCOMPARE(store.write("appearance.animations", false), QString());
-        QVERIFY(sys.calls.contains("omarchy-toggle-animations off"));
+        QVERIFY(sys.calls.contains("hexciri-toggle-animations off"));
     }
 
     void commandFailuresAreReported() {
@@ -311,9 +311,9 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.read("desktop.barVisible"), QVariant(true));
-        writeText(dir.path() + "/state/omarchy/toggles/bar-off", "");
+        writeText(dir.path() + "/state/hexciri/toggles/bar-off", "");
         QCOMPARE(store.read("desktop.barVisible"), QVariant(false));
-        writeText(dir.path() + "/state/omarchy/toggles/hypr/no-animations.lua", "");
+        writeText(dir.path() + "/state/hexciri/toggles/hypr/no-animations.lua", "");
         QCOMPARE(store.read("appearance.animations"), QVariant(false));
     }
 
@@ -362,15 +362,15 @@ private slots:
         QTemporaryDir dir;
         FakeSystem sys;
         writeText(dir.path() + "/state/omarchy/current/theme/shell.toml", "[bar]\nsize-horizontal = 26\n");
-        writeText(dir.path() + "/config/omarchy/shell.toml", "[font]\nbase-size = 14\n");
+        writeText(dir.path() + "/config/hexciri/shell.toml", "[font]\nbase-size = 14\n");
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.read("bar.height").toInt(), 26); // the theme's
         QCOMPARE(store.write("bar.height", 32), QString());
         QCOMPARE(store.read("bar.height").toInt(), 32);
-        QCOMPARE(readText(dir.path() + "/config/omarchy/shell.toml"),
+        QCOMPARE(readText(dir.path() + "/config/hexciri/shell.toml"),
                  QString("[font]\nbase-size = 14\n\n[bar]\nsize-horizontal = 32\n"));
         QCOMPARE(store.write("bar.backgroundAlpha", 0.85), QString());
-        QVERIFY(readText(dir.path() + "/config/omarchy/shell.toml").contains("background-alpha = 0.85\n"));
+        QVERIFY(readText(dir.path() + "/config/hexciri/shell.toml").contains("background-alpha = 0.85\n"));
         QVERIFY(store.write("bar.height", 400).contains("between"));
     }
 
@@ -380,9 +380,9 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("bar.setOption", {"omarchy.indicators", "alwaysShow", "true", "centerBegin", 1}), QString());
-        QVERIFY(sys.calls.contains("omarchy-bar set omarchy.indicators alwaysShow true --json --section centerBegin --index 1"));
+        QVERIFY(sys.calls.contains("hexciri-bar set omarchy.indicators alwaysShow true --json --section centerBegin --index 1"));
         QCOMPARE(store.act("bar.setOption", {"omarchy.clock", "format", "\"HH:mm\"", "", 0}), QString());
-        QVERIFY(sys.calls.contains("omarchy-bar set omarchy.clock format \"HH:mm\" --json"));
+        QVERIFY(sys.calls.contains("hexciri-bar set omarchy.clock format \"HH:mm\" --json"));
         const int before = sys.calls.size();
         QVERIFY(!store.act("bar.setOption", {"omarchy.clock", "format", "not json", "", 0}).isEmpty());
         QVERIFY(!store.act("bar.setOption", {"../x", "format", "1", "", 0}).isEmpty());
@@ -397,9 +397,9 @@ private slots:
         const QString file = dir.path() + "/config/uwsm/env.d/60-hexciri-settings";
         QCOMPARE(store.write("general.screenshotDir", "/home/me/Shots"), QString());
         QCOMPARE(store.read("general.screenshotDir").toString(), QString("/home/me/Shots"));
-        QVERIFY(readText(file).contains("\nexport OMARCHY_SCREENSHOT_DIR=\"/home/me/Shots\"\n"));
+        QVERIFY(readText(file).contains("\nexport HEXCIRI_SCREENSHOT_DIR=\"/home/me/Shots\"\n"));
         QCOMPARE(store.write("general.screenrecordDir", "/home/me/Videos"), QString());
-        QVERIFY(readText(file).contains("OMARCHY_SCREENSHOT_DIR="));
+        QVERIFY(readText(file).contains("HEXCIRI_SCREENSHOT_DIR="));
         // Nothing a shell would expand or end the line with.
         QVERIFY(!store.write("general.screenshotDir", "/home/$(id)").isEmpty());
         QVERIFY(!store.write("general.screenshotDir", "relative").isEmpty());
@@ -412,9 +412,9 @@ private slots:
         QTemporaryDir dir;
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
-        const QString tools = dir.path() + "/omarchy-tools.toml";
-        qputenv("OMARCHY_MISE_CONFIG_PATH", tools.toUtf8());
-        // Without Omarchy's tools file there's nothing to turn off.
+        const QString tools = dir.path() + "/hexciri-tools.toml";
+        qputenv("HEXCIRI_MISE_CONFIG_PATH", tools.toUtf8());
+        // Without Hexciri's tools file there's nothing to turn off.
         QVERIFY(!store.read("software.miseDefaultTools").isValid());
         writeText(tools, "[tools]\nnode = \"lts\"\n");
         QCOMPARE(store.read("software.miseDefaultTools"), QVariant(true));
@@ -424,8 +424,8 @@ private slots:
         writeText(miserc, ("ignored_config_paths = [\"" + tools + "\"]\n").toUtf8());
         QCOMPARE(store.read("software.miseDefaultTools"), QVariant(false));
         QCOMPARE(store.write("software.miseDefaultTools", true), QString());
-        QVERIFY(sys.calls.contains("omarchy-mise-default-tools enable"));
-        qunsetenv("OMARCHY_MISE_CONFIG_PATH");
+        QVERIFY(sys.calls.contains("hexciri-mise-default-tools enable"));
+        qunsetenv("HEXCIRI_MISE_CONFIG_PATH");
     }
 
     void keyboardModelsAndVariantsComeFromXkb() {
@@ -446,8 +446,8 @@ private slots:
     void hooksListAndUseOmarchysExamples() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/config/omarchy/hooks/theme-set.d/notify.sample", "echo hi\n");
-        writeText(dir.path() + "/config/omarchy/hooks/theme-set.d/mine", "echo mine\n");
+        writeText(dir.path() + "/config/hexciri/hooks/theme-set.d/notify.sample", "echo hi\n");
+        writeText(dir.path() + "/config/hexciri/hooks/theme-set.d/mine", "echo mine\n");
         Store store(pathsIn(dir), sys.exec());
         QVariantList items;
         for (const QVariant &t : store.list("hooks").toList())
@@ -455,9 +455,9 @@ private slots:
                 items = t.toMap().value("items").toList();
         QCOMPARE(items.size(), 2);
         QCOMPARE(store.act("hook.use", {"theme-set", "notify.sample"}), QString());
-        QVERIFY(QFileInfo(dir.path() + "/config/omarchy/hooks/theme-set.d/notify").isExecutable());
+        QVERIFY(QFileInfo(dir.path() + "/config/hexciri/hooks/theme-set.d/notify").isExecutable());
         QCOMPARE(store.act("hook.stopUsing", {"theme-set", "notify.sample"}), QString());
-        QVERIFY(!QFile::exists(dir.path() + "/config/omarchy/hooks/theme-set.d/notify"));
+        QVERIFY(!QFile::exists(dir.path() + "/config/hexciri/hooks/theme-set.d/notify"));
         QVERIFY(!store.act("hook.remove", {"theme-set", "notify.sample"}).isEmpty());
         QCOMPARE(store.act("hook.remove", {"theme-set", "mine"}), QString());
         QVERIFY(!store.act("hook.remove", {"theme-set", "../../hypr/hyprland.lua"}).isEmpty());
@@ -467,10 +467,10 @@ private slots:
     void brokenShellJsonIsNeverOverwritten() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/config/omarchy/shell.json", "{ \"bar\": ");
+        writeText(dir.path() + "/config/hexciri/shell.json", "{ \"bar\": ");
         Store store(pathsIn(dir), sys.exec());
         QVERIFY(store.write("lock.lockAfter", 600).contains("syntax error"));
-        QCOMPARE(readText(dir.path() + "/config/omarchy/shell.json"), QString("{ \"bar\": "));
+        QCOMPARE(readText(dir.path() + "/config/hexciri/shell.json"), QString("{ \"bar\": "));
     }
 
     // ---- Parsers --------------------------------------------------------------------------
@@ -522,7 +522,7 @@ private slots:
             {"desc:Evil\"); os.execute(\"x", QJsonObject{{"mode", "preferred"}}},
             {"desc:", QJsonObject{{"mode", "preferred"}}}}}};
         const QString lua = Hypr::renderLua(state);
-        QVERIFY(lua.contains(R"(hl.monitor({ output = "desc:Dell Inc. U2723QE 1234", mode = "3840x2160@60", position = "0x0", scale = 1.5, vrr = 1, bitdepth = 10, cm = "hdr", sdrbrightness = 1.2 }))"));
+        QVERIFY(lua.contains(R"(hl.monitor({ output = "desc:Dell Inc. U2723QE 1234", mode = "3840x2160@60", position = "0x0", scale = 1.5, vrr = 1, bitdepth = 10, cm = "hdr", sdrbrightness = 1.2, supports_wide_color = 1, supports_hdr = 1 }))"));
         // A mirror has no place of its own, and bad values are left out.
         QVERIFY(lua.contains(R"(hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60", position = "auto", scale = 1, mirror = "desc:Dell Inc. U2723QE 1234" }))"));
         QVERIFY(lua.contains(R"(output = "desc:Evil\"); os.execute(\"x")"));
@@ -759,7 +759,7 @@ private slots:
         // Files under ~ are shown that way; ~/.config may live elsewhere.
         QCOMPARE(byKey["gitconfig"].value("path").toString(), QString("~/.gitconfig"));
         QVERIFY(byKey["gitconfig"].value("exists").toBool());
-        QCOMPARE(byKey["menu"].value("path").toString(), paths.config + "/omarchy/extensions/omarchy-menu.jsonc");
+        QCOMPARE(byKey["menu"].value("path").toString(), paths.config + "/hexciri/extensions/hexciri-menu.jsonc");
         QCOMPARE(store.configFilePath("xcompose"), paths.home + "/.XCompose");
         // Git's XDG file counts only when there is no ~/.gitconfig.
         writeText(paths.config + "/git/config", "[user]\n");
@@ -817,14 +817,14 @@ private slots:
         FakeSystem sys;
         const QString conf = dir.path() + "/work.conf";
         writeText(conf, "[Interface]\n");
-        sys.answers.insert("omarchy-file-select --title Choose a VPN configuration --extensions conf",
+        sys.answers.insert("hexciri-file-select --title Choose a VPN configuration --extensions conf",
                            ProcResult{true, 0, conf.toUtf8() + "\n", {}});
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("vpn.import", {"wireguard"}), QString());
         QVERIFY(sys.calls.contains("nmcli connection import type wireguard file " + conf));
         // Closing the chooser without a file is not an error, and imports nothing.
         sys.calls.clear();
-        sys.answers.insert("omarchy-file-select --title Choose a VPN configuration --extensions ovpn conf", ProcResult{true, 1, {}, {}});
+        sys.answers.insert("hexciri-file-select --title Choose a VPN configuration --extensions ovpn conf", ProcResult{true, 1, {}, {}});
         QCOMPARE(store.act("vpn.import", {"openvpn"}), QString());
         QVERIFY(!sys.calls.join("|").contains("connection import"));
         QVERIFY(store.act("vpn.import", {"pptp"}).contains("Unknown VPN type"));
@@ -835,22 +835,22 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("plugin.disable", {"omarchy.weather"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-plugin-disable omarchy.weather"));
+        QVERIFY(sys.calls.contains("hexciri-plugin-disable omarchy.weather"));
         QCOMPARE(store.act("plugin.update", {"someone.thing"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-plugin-update someone.thing --yes"));
+        QVERIFY(sys.calls.contains("hexciri-plugin-update someone.thing --yes"));
         QVERIFY(store.act("plugin.remove", {"../../etc"}).contains("Unknown plugin"));
         QVERIFY(store.act("plugin.add", {"file:///etc"}).contains("git URL"));
         QCOMPARE(store.act("plugin.add", {"https://github.com/someone/plugin"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-plugin-add https://github.com/someone/plugin --enable --yes"));
+        QVERIFY(sys.calls.contains("hexciri-plugin-add https://github.com/someone/plugin --enable --yes"));
     }
 
     void pluginsReadTheirManifests() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/config/omarchy/plugins/me.clock/manifest.json",
+        writeText(dir.path() + "/config/hexciri/plugins/me.clock/manifest.json",
                   R"({"id":"me.clock","version":"2.1.0","description":"A clock"})");
-        QDir().mkpath(dir.path() + "/config/omarchy/plugins/me.clock/.git");
-        sys.answer("omarchy-plugin-list --json",
+        QDir().mkpath(dir.path() + "/config/hexciri/plugins/me.clock/.git");
+        sys.answer("hexciri-plugin-list --json",
                    R"([{"id":"me.clock","name":"Clock","kinds":["bar-widget"],"enabled":true,"firstParty":false}])");
         Store store(pathsIn(dir), sys.exec());
         const QVariantMap p = store.list("plugins").toList().value(0).toMap();
@@ -863,20 +863,20 @@ private slots:
     void barLayoutListsSectionsAndWhatIsLeft() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/config/omarchy/shell.json",
-                  R"({"bar":{"layout":{"left":["omarchy.workspaces"],"right":[{"id":"omarchy.audio"},{"id":"omarchy.network"}]}}})");
-        sys.answer("omarchy-plugin-list --json",
-                   R"([{"id":"omarchy.audio","name":"Audio","kinds":["bar-widget"]},{"id":"omarchy.weather","name":"Weather","kinds":["bar-widget"]},{"id":"omarchy.osd","name":"OSD","kinds":["service"]}])");
+        writeText(dir.path() + "/config/hexciri/shell.json",
+                  R"({"bar":{"layout":{"left":["hexciri.workspaces"],"right":[{"id":"hexciri.audio"},{"id":"hexciri.network"}]}}})");
+        sys.answer("hexciri-plugin-list --json",
+                   R"([{"id":"hexciri.audio","name":"Audio","kinds":["bar-widget"]},{"id":"hexciri.weather","name":"Weather","kinds":["bar-widget"]},{"id":"hexciri.osd","name":"OSD","kinds":["service"]}])");
         Store store(pathsIn(dir), sys.exec());
         const QVariantMap bar = store.list("bar").toMap();
         const QVariantList right = bar.value("sections").toMap().value("right").toList();
         QCOMPARE(right.size(), 2);
         QCOMPARE(right[0].toMap().value("name").toString(), QString("Audio"));
         QCOMPARE(right[1].toMap().value("index").toInt(), 1);
-        QCOMPARE(bar.value("sections").toMap().value("left").toList().value(0).toMap().value("id").toString(), QString("omarchy.workspaces"));
+        QCOMPARE(bar.value("sections").toMap().value("left").toList().value(0).toMap().value("id").toString(), QString("hexciri.workspaces"));
         const QVariantList available = bar.value("available").toList();
         QCOMPARE(available.size(), 1);
-        QCOMPARE(available[0].toMap().value("id").toString(), QString("omarchy.weather"));
+        QCOMPARE(available[0].toMap().value("id").toString(), QString("hexciri.weather"));
     }
 
     void barChangesUseTheShellsCommands() {
@@ -884,11 +884,11 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("bar.move", {"omarchy.audio", "right", 2, "left", 0}), QString());
-        QVERIFY(sys.calls.contains("omarchy-bar move omarchy.audio --from-section right --from-index 2 --section left --index 0"));
+        QVERIFY(sys.calls.contains("hexciri-bar move omarchy.audio --from-section right --from-index 2 --section left --index 0"));
         QCOMPARE(store.act("bar.add", {"omarchy.weather", "centerEnd"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-plugin-enable omarchy.weather --section centerEnd"));
+        QVERIFY(sys.calls.contains("hexciri-plugin-enable omarchy.weather --section centerEnd"));
         QCOMPARE(store.act("bar.remove", {"omarchy.weather"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-plugin-disable omarchy.weather"));
+        QVERIFY(sys.calls.contains("hexciri-plugin-disable omarchy.weather"));
         QVERIFY(store.act("bar.move", {"omarchy.audio", "right", 0, "middle", 0}).contains("section"));
     }
 
@@ -965,7 +965,7 @@ private slots:
     void panesAndPagesCanBeFoundFromTheMenuSearch() {
         QTemporaryDir dir;
         FakeSystem sys;
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         writeText(menu, "{\n  \"mine\": {\"label\":\"Mine\",\"action\":\"true\"},\n}\n");
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("menu.searchEntries", {QVariantList{}, "Settings"}), QString());
@@ -1132,7 +1132,7 @@ private slots:
         QVERIFY(conf.contains("time = 21:30\n    temperature = 4000"));
         QVERIFY(conf.contains("time = 07:00\n    identity = true"));
         QCOMPARE(QDir(dir.path() + "/config/hypr").entryList({"hyprsunset.conf.bak.*"}).size(), 1);
-        QVERIFY(sys.calls.contains("omarchy-restart-hyprsunset"));
+        QVERIFY(sys.calls.contains("hexciri-restart-hyprsunset"));
         QVERIFY(readText(store.managedLuaPath()).contains(R"(o.launch_on_start("hyprsunset"))"));
         QCOMPARE(store.write("display.nightTemperature", 3000), QString());
         QVERIFY(readText(dir.path() + "/config/hypr/hyprsunset.conf").contains("temperature = 3000"));
@@ -1144,7 +1144,7 @@ private slots:
     void menuEntryKeepsTheRestOfTheFile() {
         QTemporaryDir dir;
         FakeSystem sys;
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         writeText(menu, "{\n  // my entries\n  \"mine\": {\"label\":\"Mine\"}\n}\n");
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.read("integration.menuEntry"), QVariant(false));
@@ -1175,7 +1175,7 @@ private slots:
         QVERIFY(store.act("mime.set", {"pdf", "../evil"}).contains("Unknown app"));
         QVERIFY(store.act("theme.remove", {"tokyo-night"}).contains("Only themes you added"));
         QVERIFY(store.act("webapp.add", {"Mail", "javascript:alert(1)", ""}).contains("https://"));
-        QVERIFY(store.act("launch", {"channel:dev"}).contains("Unknown channel"));
+        QVERIFY(store.act("launch", {"channel:dev"}).contains("no update channel"));
     }
 
     void dnsCustomOpensATerminalAndPresetsRunInline() {
@@ -1183,7 +1183,7 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.write("network.dns", "Google"), QString());
-        QVERIFY(sys.calls.contains("omarchy-dns Google"));
+        QVERIFY(sys.calls.contains("hexciri-dns Google"));
         QVERIFY(store.write("network.dns", "8.8.8.8").contains("not one of"));
     }
 
@@ -1222,7 +1222,7 @@ private slots:
 
     // ---- Sync -------------------------------------------------------------------
     void syncKeepsThePersonAndLeavesTheMachine() {
-        QCOMPARE(Store::syncPackages({"linux-lts", "amd-ucode", "sof-firmware", "omarchy-keyring", "nvidia-open-dkms",
+        QCOMPARE(Store::syncPackages({"linux-lts", "amd-ucode", "sof-firmware", "hexciri-keyring", "nvidia-open-dkms",
                                       "supergfxctl", "rocm-smi-lib", "htop", "btop", ""}, {"btop"}),
                  QStringList{"htop"});
         QCOMPARE(Store::miseTools("[env]\nA = \"1\"\n[tools]\nnode = \"22\" # lts\n'cargo:x' = ['1', '2']\n"
@@ -1240,11 +1240,11 @@ private slots:
         Paths p = pathsIn(dir);
         p.data = dir.path() + "/data";
         sys.answer("pacman -Qqe", "base\nlinux\nnvidia-open-dkms\nripgrep\nslack-desktop\nchromium\nzoom\n");
-        sys.answer("omarchy-pkg-defaults", "chromium\n");
+        sys.answer("hexciri-pkg-defaults", "chromium\n");
         sys.answer("pacman -Qqm", "zoom\n");
         Store store(p, sys.exec());
-        writeText(p.config + "/omarchy/shell.json", R"({"bar":{"position":"bottom"},"idle":{"lock":300},"dock":{"pinned":["a"]}})");
-        writeText(p.config + "/omarchy/extensions/omarchy-menu.jsonc", "{\n  \"setup\": { \"when\": \"false\" }\n}\n");
+        writeText(p.config + "/hexciri/shell.json", R"({"bar":{"position":"bottom"},"idle":{"lock":300},"dock":{"pinned":["a"]}})");
+        writeText(p.config + "/hexciri/extensions/hexciri-menu.jsonc", "{\n  \"setup\": { \"when\": \"false\" }\n}\n");
         writeText(p.config + "/mise/config.toml", "[tools]\nnode = \"22\"\n\"npm:x\" = \"latest\"\n[settings]\nfoo = 1\n");
         for (const char *f : {"bindings.lua", "monitors.lua", "hexciri-settings.lua", "hyprsunset.conf", "bindings.lua.bak.1788345603",
                               "hyprland.lua.hexciri-settings.bak", "keybindings-editor/overrides.lua", "keybindings-editor/.lock"})
@@ -1525,15 +1525,15 @@ private slots:
     void terminalCommandsOnlyTakeKnownArguments() {
         QTemporaryDir dir;
         FakeSystem sys;
-        sys.answer("omarchy-kernel list", "linux\nlinux-omarchy\n");
-        sys.answer("omarchy-plymouth-list", "nord\ntokyo-night\n");
+        sys.answer("hexciri-kernel list", "linux\nlinux-omarchy\n");
+        sys.answer("hexciri-plymouth-list", "nord\ntokyo-night\n");
         Store store(pathsIn(dir), sys.exec());
-        QCOMPARE(store.terminalCommand("kernel:linux"), (QStringList{"omarchy-kernel", "set", "linux"}));
+        QCOMPARE(store.terminalCommand("kernel:linux"), (QStringList{"hexciri-kernel", "set", "linux"}));
         QVERIFY(store.terminalCommand("kernel:linux; reboot").isEmpty());
-        QCOMPARE(store.terminalCommand("bootScreen:nord"), (QStringList{"omarchy-plymouth-set-by-theme", "nord"}));
+        QCOMPARE(store.terminalCommand("bootScreen:nord"), (QStringList{"hexciri-plymouth-set-by-theme", "nord"}));
         QVERIFY(store.terminalCommand("bootScreen:../../etc").isEmpty());
-        QCOMPARE(store.terminalCommand("sshdRemove"), (QStringList{"omarchy-remove-security-sshd"}));
-        QCOMPARE(store.terminalCommand("sudoPasswordlessOff"), (QStringList{"omarchy-sudo-passwordless", "--disable"}));
+        QCOMPARE(store.terminalCommand("sshdRemove"), (QStringList{"hexciri-remove-security-sshd"}));
+        QCOMPARE(store.terminalCommand("sudoPasswordlessOff"), (QStringList{"hexciri-sudo-passwordless", "--disable"}));
         QVERIFY(store.terminalCommand("rm").isEmpty());
         QVERIFY(store.act("launch", {"kernel:evil"}).contains("Unknown command"));
     }
@@ -1541,15 +1541,15 @@ private slots:
     void onlyPlainFontNamesReachOmarchy() {
         QTemporaryDir dir;
         FakeSystem sys;
-        sys.answer("omarchy-font-list", "JetBrainsMono Nerd Font\nCaskaydiaMono Nerd Font Mono\nEvil/g;1e touch /tmp/x;#\nx\" & <b>\n");
+        sys.answer("hexciri-font-list", "JetBrainsMono Nerd Font\nCaskaydiaMono Nerd Font Mono\nEvil/g;1e touch /tmp/x;#\nx\" & <b>\n");
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.list("fonts").toList(), (QVariantList{"JetBrainsMono Nerd Font", "CaskaydiaMono Nerd Font Mono"}));
         QCOMPARE(store.write("appearance.font", "JetBrainsMono Nerd Font"), QString());
-        QVERIFY(sys.calls.contains("omarchy-font-set JetBrainsMono Nerd Font"));
+        QVERIFY(sys.calls.contains("hexciri-font-set JetBrainsMono Nerd Font"));
         for (const char *evil : {"Evil/g;1e touch /tmp/x;#", "Mono\" & echo", "-h", "Mono\nfont=x", "<b>Mono", "Mono:size=99", " Mono"}) {
             QVERIFY2(!store.write("appearance.font", QString::fromUtf8(evil)).isEmpty(), evil);
             for (const QString &call : sys.calls)
-                QVERIFY2(call == "omarchy-font-set JetBrainsMono Nerd Font" || !call.startsWith("omarchy-font-set"), qPrintable(call));
+                QVERIFY2(call == "hexciri-font-set JetBrainsMono Nerd Font" || !call.startsWith("hexciri-font-set"), qPrintable(call));
         }
     }
 
@@ -1558,9 +1558,9 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.write("security.gitName", "Ada Lovelace"), QString());
-        QVERIFY(sys.calls.contains("omarchy-setup-git --name Ada Lovelace"));
+        QVERIFY(sys.calls.contains("hexciri-setup-git --name Ada Lovelace"));
         QCOMPARE(store.write("security.gitEmail", "ada@example.com"), QString());
-        QVERIFY(sys.calls.contains("omarchy-setup-git --email ada@example.com"));
+        QVERIFY(sys.calls.contains("hexciri-setup-git --email ada@example.com"));
         QVERIFY(store.write("security.gitEmail", "not an email").contains("email"));
         QVERIFY(store.write("security.gitName", "  ").contains("Enter"));
     }
@@ -1570,11 +1570,11 @@ private slots:
         FakeSystem sys;
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("branding.reset", {"screensaver"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-branding-screensaver reset"));
+        QVERIFY(sys.calls.contains("hexciri-branding-screensaver reset"));
         QVERIFY(store.act("branding.reset", {"../etc"}).contains("Unknown branding"));
         QVERIFY(store.act("haptics.set", {"max"}).contains("Unknown strength"));
         QCOMPARE(store.write("general.agent", "codex"), QString());
-        QVERIFY(sys.calls.contains("omarchy-default-agent codex"));
+        QVERIFY(sys.calls.contains("hexciri-default-agent codex"));
         QVERIFY(store.write("general.agent", "rm -rf").contains("not one of"));
     }
 
@@ -1582,10 +1582,10 @@ private slots:
         QTemporaryDir dir;
         FakeSystem sys;
         sys.answer("systemctl is-enabled sshd", "enabled");
-        sys.answers.insert("omarchy-pkg-present fprintd", ProcResult{true, 1, {}, {}});
-        sys.answers.insert("omarchy-sudo-docker --configured", ProcResult{true, 1, {}, {}});
-        sys.answers.insert("omarchy-sudo-passwordless --active", ProcResult{true, 1, {}, {}});
-        sys.answer("omarchy-boot-direct --number", "0003");
+        sys.answers.insert("hexciri-pkg-present fprintd", ProcResult{true, 1, {}, {}});
+        sys.answers.insert("hexciri-sudo-docker --configured", ProcResult{true, 1, {}, {}});
+        sys.answers.insert("hexciri-sudo-passwordless --active", ProcResult{true, 1, {}, {}});
+        sys.answer("hexciri-boot-direct --number", "0003");
         Store store(pathsIn(dir), sys.exec());
         const QVariantMap sec = store.list("security").toMap();
         QVERIFY(sec.value("sshd").toBool());
@@ -1618,10 +1618,10 @@ private slots:
     void menuItemsHideAndShowWithoutLosingAnything() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/default/omarchy/omarchy-menu.jsonc",
+        writeText(dir.path() + "/omarchy/default/hexciri/hexciri-menu.jsonc",
                   "{\n  \"learn\": {\"label\":\"Learn\"},\n  \"learn.bash\": {\"label\":\"Bash\",\"action\":\"x\"},\n"
                   "  \"about\": {\"label\":\"About\",\"action\":\"y\"}\n}\n");
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         const QByteArray original =
             "{\n  // mine\n  \"about\": {\"label\":\"Me\",\"when\":\"[[ -f ~/x ]]\"},\n"
             "  \"mine\": {\n    \"label\": \"Mine\",\n    \"action\": \"z\"\n  },\n  \"learn\":{\"when\":\"false\"}\n}\n";
@@ -1666,10 +1666,10 @@ private slots:
     void hidingASectionHidesWhatIsInsideItToo() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/default/omarchy/omarchy-menu.jsonc",
+        writeText(dir.path() + "/omarchy/default/hexciri/hexciri-menu.jsonc",
                   "{\n  \"learn\": {\"label\":\"Learn\"},\n  \"learn.bash\": {\"label\":\"Bash\"},\n"
                   "  \"learn.arch\": {\"label\":\"Arch\"},\n  \"learn.arch.wiki\": {\"label\":\"Wiki\"}\n}\n");
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         const QByteArray original = "{\n  \"learn.arch\": {\"when\": \"false\"}\n}\n";
         writeText(menu, original);
         Store store(pathsIn(dir), sys.exec());
@@ -1701,9 +1701,9 @@ private slots:
     void theMenuCanGoBackToDefault() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/default/omarchy/omarchy-menu.jsonc",
+        writeText(dir.path() + "/omarchy/default/hexciri/hexciri-menu.jsonc",
                   "{\n  \"learn\": {\"label\":\"Learn\"},\n  \"learn.bash\": {\"label\":\"Bash\"},\n  \"about\": {\"label\":\"About\"}\n}\n");
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         writeText(menu, "{\n  \"mine\": {\n    \"label\": \"Mine\",\n    \"action\": \"z\"\n  },\n"
                         "  \"about\": {\"label\":\"Me\",\"when\":\"[[ -f ~/x ]]\"}\n}\n");
         Store store(pathsIn(dir), sys.exec());
@@ -1716,15 +1716,15 @@ private slots:
         QVERIFY(text.contains("\"action\": \"z\""));      // their own entry stays
         QVERIFY(text.contains("[[ -f ~/x ]]"));              // and their condition comes back
         QVERIFY(!text.contains("\"false\""));
-        QVERIFY(!QDir(dir.path() + "/config/omarchy/extensions").entryList({"omarchy-menu.jsonc.bak.hexciri-settings-*-*"}).isEmpty());
+        QVERIFY(!QDir(dir.path() + "/config/hexciri/extensions").entryList({"hexciri-menu.jsonc.bak.hexciri-settings-*-*"}).isEmpty());
     }
 
     void yourOwnMenuItemsCanBeAddedChangedAndRemoved() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/default/omarchy/omarchy-menu.jsonc",
+        writeText(dir.path() + "/omarchy/default/hexciri/hexciri-menu.jsonc",
                   "{\n  \"learn\": {\"label\":\"Learn\"},\n  \"learn.bash\": {\"label\":\"Bash\"}\n}\n");
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         writeText(menu, "{\n  // mine\n  \"tool\": {\n    \"label\": \"Tool\",\n    \"action\": \"run-it --fast\",\n"
                         "    \"when\": \"true\"\n  }\n}\n");
         Store store(pathsIn(dir), sys.exec());
@@ -1765,7 +1765,7 @@ private slots:
     void settingsCanSitAtTheTopOfTheMenu() {
         QTemporaryDir dir;
         FakeSystem sys;
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         writeText(menu, "{\n  // mine\n  \"setup\": {\"when\": \"false\"},\n  \"setup.hexciri-settings\": {\"label\":\"Settings app\",\"when\":\"false\"}\n}\n");
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.read("integration.menuPlace"), QVariant("setup"));
@@ -1786,7 +1786,7 @@ private slots:
     void anItemCanBeAddedToAnEmptyMenuFile() {
         QTemporaryDir dir;
         FakeSystem sys;
-        const QString menu = dir.path() + "/config/omarchy/extensions/omarchy-menu.jsonc";
+        const QString menu = dir.path() + "/config/hexciri/extensions/hexciri-menu.jsonc";
         writeText(menu, "{}\n");
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.act("menu.addItem", {QVariantMap{{"label", "Hi There"}, {"action", "echo hi"}}}), QString());
@@ -1796,26 +1796,26 @@ private slots:
     void theAppsPaneListsWhatTheMenuInstallsAndRemoves() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/default/omarchy/omarchy-menu.jsonc",
+        writeText(dir.path() + "/omarchy/default/hexciri/hexciri-menu.jsonc",
                   "{\n"
                   "  // Omarchy's menu\n"
-                  "  \"install.package\": {\"label\":\"Package\",\"action\":\"omarchy-pkg-install\"},\n"
+                  "  \"install.package\": {\"label\":\"Package\",\"action\":\"hexciri-pkg-install\"},\n"
                   "  \"install.browser\": {\"label\":\"Browser\"},\n"
-                  "  \"install.browser.zen\": {\"label\":\"Zen\",\"icon\":\"Z\",\"action\":\"omarchy-install-browser zen\",\"disabled\":\"omarchy-pkg-present zen-browser-bin\"},\n"
-                  "  \"remove.browser.zen\": {\"label\":\"Zen\",\"action\":\"omarchy-remove-browser zen\",\"when\":\"omarchy-pkg-present zen-browser-bin\"},\n"
-                  "  \"install.editor.vscode\": {\"label\":\"VSCode\",\"action\":\"x\",\"disabled\":\"omarchy-pkg-present visual-studio-code-bin\"},\n"
-                  "  \"install.editor.zed\": {\"label\":\"Zed\",\"action\":\"y\",\"disabled\":\"omarchy-pkg-present zed\"},\n"
-                  "  \"install.gaming.heroic\": {\"label\":\"Heroic\",\"action\":\"h\",\"when\":\"omarchy-hw-x86\"},\n"
+                  "  \"install.browser.zen\": {\"label\":\"Zen\",\"icon\":\"Z\",\"action\":\"hexciri-install-browser zen\",\"disabled\":\"hexciri-pkg-present zen-browser-bin\"},\n"
+                  "  \"remove.browser.zen\": {\"label\":\"Zen\",\"action\":\"hexciri-remove-browser zen\",\"when\":\"hexciri-pkg-present zen-browser-bin\"},\n"
+                  "  \"install.editor.vscode\": {\"label\":\"VSCode\",\"action\":\"x\",\"disabled\":\"hexciri-pkg-present visual-studio-code-bin\"},\n"
+                  "  \"install.editor.zed\": {\"label\":\"Zed\",\"action\":\"y\",\"disabled\":\"hexciri-pkg-present zed\"},\n"
+                  "  \"install.gaming.heroic\": {\"label\":\"Heroic\",\"action\":\"h\",\"when\":\"hexciri-hw-x86\"},\n"
                   "  \"install.development.javascript\": {\"label\":\"JavaScript\"},\n"
                   "  \"install.development.javascript.node\": {\"label\":\"Node.js\",\"action\":\"n\"},\n"
                   "  \"remove.development.javascript.node\": {\"label\":\"Node.js\",\"action\":\"rn\"},\n"
-                  "  \"setup.default.dictation.voxtype\": {\"label\":\"Voxtype\",\"action\":\"omarchy-default-dictation voxtype\"},\n"
-                  "  \"remove.dictation.voxtype\": {\"label\":\"Voxtype\",\"action\":\"rv\",\"when\":\"omarchy-pkg-present voxtype-bin\"},\n"
+                  "  \"setup.default.dictation.voxtype\": {\"label\":\"Voxtype\",\"action\":\"hexciri-default-dictation voxtype\"},\n"
+                  "  \"remove.dictation.voxtype\": {\"label\":\"Voxtype\",\"action\":\"rv\",\"when\":\"hexciri-pkg-present voxtype-bin\"},\n"
                   "  \"remove.service.ssh-agent\": {\"label\":\"SSH Agent\",\"action\":\"s\"},\n"
                   "  \"setup.default.agent\": {\"label\":\"Agent\"},\n"
-                  "  \"setup.default.agent.claude\": {\"label\":\"Claude\",\"action\":\"omarchy-default-agent claude\"},\n"
-                  "  \"setup.default.agent.hermes\": {\"label\":\"Hermes\",\"action\":\"omarchy-default-agent hermes\"},\n"
-                  "  \"install.ai.claude\": {\"label\":\"Claude Desktop\",\"action\":\"c\",\"disabled\":\"omarchy-pkg-present claude-desktop\"},\n"
+                  "  \"setup.default.agent.claude\": {\"label\":\"Claude\",\"action\":\"hexciri-default-agent claude\"},\n"
+                  "  \"setup.default.agent.hermes\": {\"label\":\"Hermes\",\"action\":\"hexciri-default-agent hermes\"},\n"
+                  "  \"install.ai.claude\": {\"label\":\"Claude Desktop\",\"action\":\"c\",\"disabled\":\"hexciri-pkg-present claude-desktop\"},\n"
                   "  \"remove.ai.claude\": {\"label\":\"Claude Desktop\",\"action\":\"rc\"},\n"
                   "  \"remove.ai.hermes\": {\"label\":\"Hermes Desktop\",\"action\":\"rh\"},\n"
                   "  \"install.style.theme\": {\"label\":\"Theme\",\"action\":\"t\"}\n"
@@ -1836,7 +1836,7 @@ private slots:
                                 "ai.claude"}));
         QCOMPARE(all["agent.claude"].value("installId").toString(), QString("setup.default.agent.claude"));
         QCOMPARE(all["agent.claude"].value("category").toString(), QString("agent"));
-        // The agent menu has no installed check; omarchy-default-agent's own is used.
+        // The agent menu has no installed check; hexciri-default-agent's own is used.
         QVERIFY(all["agent.claude"].value("known").toBool());
         // Hermes comes with its desktop app, so removing it is the app's
         // removal; Claude Desktop's removal is not the Claude agent's.
@@ -1927,7 +1927,7 @@ private slots:
         writeText(theirs, fakeElf(""));
         const QString ourEntry = paths.data + "/applications/appimage-atomic-chat.desktop";
         writeText(ourEntry, "[Desktop Entry]\nType=Application\nName=atomic-chat-2.3.5-linux-x86_64\nExec=\"" + ours.toUtf8()
-                  + "\" %U\nX-Omasettings-AppImage=true\n");
+                  + "\" %U\nX-HexciriSettings-AppImage=true\n");
         writeText(paths.data + "/applications/other.desktop", "[Desktop Entry]\nName=other-1.0\nExec=\"" + theirs.toUtf8() + "\"\n");
         writeText(paths.downloads + "/new-tool-2.0-x86_64.AppImage", fakeElf(""));
         Store store(paths, sys.exec());
@@ -1960,7 +1960,7 @@ private slots:
         const QString entry = readText(paths.data + "/applications/appimage-fresh-1.0.desktop");
         QVERIFY(entry.contains("Name=Fresh\n"));
         QVERIFY(entry.contains("Exec=\"" + to + "\" %U"));
-        QVERIFY(entry.contains("X-Omasettings-AppImage=true"));
+        QVERIFY(entry.contains("X-HexciriSettings-AppImage=true"));
         // Adding it again is refused rather than overwriting it.
         writeText(from, fakeElf(""));
         QVERIFY(!store.act("appimage.add", {from}).isEmpty());
@@ -1980,17 +1980,17 @@ private slots:
         // One named the usual way, one with no extension at all.
         writeText(paths.downloads + "/Tool-1.0.AppImage", fakeElf(""));
         writeText(paths.downloads + "/Bare", fakeElf(""));
-        sys.answer("omarchy-file-select --title Choose AppImages --multiple",
+        sys.answer("hexciri-file-select --title Choose AppImages --multiple",
                    (paths.downloads + "/Tool-1.0.AppImage\n" + paths.downloads + "/Bare\n").toUtf8());
         Store store(paths, sys.exec());
         QCOMPARE(store.act("appimage.add", {}), QString());
         QVERIFY(QFileInfo::exists(paths.home + "/Applications/Tool-1.0.AppImage"));
         QVERIFY(QFileInfo::exists(paths.home + "/Applications/Bare"));
-        QVERIFY(!sys.calls.filter("omarchy-file-select").first().contains("--extensions"));
+        QVERIFY(!sys.calls.filter("hexciri-file-select").first().contains("--extensions"));
 
         // Whatever else is picked is refused.
         writeText(paths.downloads + "/notes.txt", "hello");
-        sys.answer("omarchy-file-select --title Choose AppImages --multiple", (paths.downloads + "/notes.txt\n").toUtf8());
+        sys.answer("hexciri-file-select --title Choose AppImages --multiple", (paths.downloads + "/notes.txt\n").toUtf8());
         QVERIFY(store.act("appimage.add", {}).contains("not an AppImage"));
         QVERIFY(QFileInfo::exists(paths.downloads + "/notes.txt"));
     }
@@ -2003,7 +2003,7 @@ private slots:
         const QString tool = paths.home + "/Applications/tool-1.0-x86_64.AppImage";
         writeText(tool, fakeElf("gh-releases-zsync|Me|tool|latest|tool-*.zsync"));
         writeText(paths.data + "/applications/appimage-tool-1.0-x86_64.desktop",
-                  "[Desktop Entry]\nName=Tool\nExec=\"" + tool.toUtf8() + "\" %U\nX-AppImage-Version=1.0\nX-Omasettings-AppImage=true\n");
+                  "[Desktop Entry]\nName=Tool\nExec=\"" + tool.toUtf8() + "\" %U\nX-AppImage-Version=1.0\nX-HexciriSettings-AppImage=true\n");
         writeText(paths.home + "/Applications/Other-1.0.AppImage", fakeElf(""));
         // By who publishes it, whatever the file is called.
         writeText(paths.downloads + "/Tool_v1.2_amd64.AppImage", fakeElf("gh-releases-zsync|me|tool|latest|tool-*.zsync"));
@@ -2163,7 +2163,7 @@ private slots:
         QCOMPARE(found.value("status").toString(), QString("available"));
         QCOMPARE(found.value("url").toString(), QString("https://github.com/me/tool/releases/download/v2/Tool-2.0-x86_64.AppImage"));
         QCOMPARE(store.appImageUpdateCommand(image, command), QString());
-        QCOMPARE(command.first(), QString("omarchy-launch-floating-terminal-with-presentation"));
+        QCOMPARE(command.first(), QString("hexciri-launch-floating-terminal-with-presentation"));
         QVERIFY(command.last().contains("sha1sum -c"));
         // The download can't be sent to plain http by a redirect either.
         QVERIFY(command.last().contains("curl -fL --proto =https --proto-redir =https "));
@@ -2204,32 +2204,32 @@ private slots:
     void appsAreInstalledAndRemovedOnlyTheMenusWay() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/default/omarchy/omarchy-menu.jsonc",
+        writeText(dir.path() + "/omarchy/default/hexciri/hexciri-menu.jsonc",
                   "{\n"
-                  "  \"install.browser.zen\": {\"label\":\"Zen\",\"action\":\"omarchy-install-browser zen\",\"disabled\":\"omarchy-pkg-present zen-browser-bin\"},\n"
-                  "  \"remove.browser.zen\": {\"label\":\"Zen\",\"action\":\"omarchy-remove-browser zen\"},\n"
-                  "  \"setup.default.agent.codex\": {\"label\":\"Codex\",\"action\":\"omarchy-default-agent codex\"},\n"
-                  "  \"install.terminal.kitty\": {\"label\":\"Kitty\",\"action\":\"k\",\"disabled\":\"omarchy-pkg-present kitty\"},\n"
-                  "  \"install.terminal.foot\": {\"label\":\"Foot\",\"action\":\"f\",\"disabled\":\"omarchy-pkg-present foot\"},\n"
+                  "  \"install.browser.zen\": {\"label\":\"Zen\",\"action\":\"hexciri-install-browser zen\",\"disabled\":\"hexciri-pkg-present zen-browser-bin\"},\n"
+                  "  \"remove.browser.zen\": {\"label\":\"Zen\",\"action\":\"hexciri-remove-browser zen\"},\n"
+                  "  \"setup.default.agent.codex\": {\"label\":\"Codex\",\"action\":\"hexciri-default-agent codex\"},\n"
+                  "  \"install.terminal.kitty\": {\"label\":\"Kitty\",\"action\":\"k\",\"disabled\":\"hexciri-pkg-present kitty\"},\n"
+                  "  \"install.terminal.foot\": {\"label\":\"Foot\",\"action\":\"f\",\"disabled\":\"hexciri-pkg-present foot\"},\n"
                   "  \"install.browser\": {\"label\":\"Browser\"},\n"
                   "  \"learn.arch\": {\"label\":\"Arch\",\"action\":\"xdg-open https://wiki.archlinux.org\"}\n"
                   "}\n");
         // Kitty is the terminal in use.
-        sys.answer("omarchy-default-terminal", "kitty\n");
+        sys.answer("hexciri-default-terminal", "kitty\n");
         Store store(pathsIn(dir), sys.exec());
         QStringList command;
         QCOMPARE(store.softwareCommand("software.run", "install.browser.zen", command), QString());
-        QCOMPARE(command, (QStringList{"bash", "-c", "omarchy-install-browser zen"}));
+        QCOMPARE(command, (QStringList{"bash", "-c", "hexciri-install-browser zen"}));
         command.clear();
         QCOMPARE(store.softwareCommand("software.run", "remove.browser.zen", command), QString());
-        QCOMPARE(command.last(), QString("omarchy-remove-browser zen"));
+        QCOMPARE(command.last(), QString("hexciri-remove-browser zen"));
         command.clear();
         QCOMPARE(store.softwareCommand("software.run", "setup.default.agent.codex", command), QString());
-        QCOMPARE(command.last(), QString("omarchy-default-agent codex"));
+        QCOMPARE(command.last(), QString("hexciri-default-agent codex"));
         command.clear();
         QCOMPARE(store.softwareCommand("software.drop", "agent.codex", command), QString());
         // An agent mise installed comes out of mise, in a terminal.
-        QCOMPARE(command.first(), QString("omarchy-launch-floating-terminal-with-presentation"));
+        QCOMPARE(command.first(), QString("hexciri-launch-floating-terminal-with-presentation"));
         QVERIFY(command.last().contains("mise uninstall --all \"$agent_tool\""));
         QVERIFY(command.last().contains("set -- 'codex'"));
         // Only install and remove items, and only ones that do something.
@@ -2239,7 +2239,7 @@ private slots:
 
         command.clear();
         QCOMPARE(store.softwareCommand("software.drop", "terminal.foot", command), QString());
-        QCOMPARE(command, (QStringList{"omarchy-launch-floating-terminal-with-presentation", "omarchy-pkg-drop 'foot'"}));
+        QCOMPARE(command, (QStringList{"hexciri-launch-floating-terminal-with-presentation", "hexciri-pkg-drop 'foot'"}));
         // Not one the menu can remove itself, and never the terminal in use.
         QVERIFY(!store.softwareCommand("software.drop", "browser.zen", command).isEmpty());
         QVERIFY(!store.softwareCommand("software.drop", "nope", command).isEmpty());
@@ -2263,48 +2263,48 @@ private slots:
         Store store(pathsIn(dir), sys.exec());
         // Toggles that only flip run only when the state differs.
         QCOMPARE(store.write("display.laptopScreen", true), QString());
-        QVERIFY(!sys.calls.join("|").contains("omarchy-hyprland-monitor-internal toggle"));
+        QVERIFY(!sys.calls.join("|").contains("hexciri-hyprland-monitor-internal toggle"));
         QCOMPARE(store.write("display.laptopScreen", false), QString());
-        QVERIFY(sys.calls.contains("omarchy-hyprland-monitor-internal toggle"));
+        QVERIFY(sys.calls.contains("hexciri-hyprland-monitor-internal toggle"));
         QCOMPARE(store.write("display.mirror", true), QString());
-        QVERIFY(sys.calls.contains("omarchy-hyprland-monitor-internal-mirror toggle"));
-        sys.answer("omarchy-bar get omarchy.power showPercentage", "true");
+        QVERIFY(sys.calls.contains("hexciri-hyprland-monitor-internal-mirror toggle"));
+        sys.answer("hexciri-bar get hexciri.power showPercentage", "true");
         sys.calls.clear();
         QCOMPARE(store.write("bar.batteryPercentage", true), QString());
         QVERIFY(!sys.calls.join("|").contains("togglePercentage"));
         QCOMPARE(store.write("desktop.oneWindowRatio", true), QString());
-        QVERIFY(sys.calls.contains("omarchy-hyprland-toggle single-window-aspect-ratio on"));
+        QVERIFY(sys.calls.contains("hexciri-hyprland-toggle single-window-aspect-ratio on"));
         // Every clock style the menu offers.
         QCOMPARE(store.write("general.clockFormat", "yyyy-MM-dd HH:mm"), QString());
         QCOMPARE(store.write("general.clockVerticalFormat", "HH\nmm"), QString());
-        QVERIFY(sys.calls.contains("omarchy-bar set omarchy.clock verticalFormat HH\nmm"));
+        QVERIFY(sys.calls.contains("hexciri-bar set hexciri.clock verticalFormat HH\nmm"));
         // Fonts and terminals only from the menu's own list.
         QCOMPARE(store.terminalCommand("font:iosevka"),
-                 (QStringList{"omarchy-install-font", "Iosevka", "ttf-iosevka-nerd", "Iosevka Nerd Font Mono"}));
+                 (QStringList{"hexciri-install-font", "Iosevka", "ttf-iosevka-nerd", "Iosevka Nerd Font Mono"}));
         QVERIFY(store.terminalCommand("font:../evil").isEmpty());
-        QCOMPARE(store.terminalCommand("hybridGpu"), (QStringList{"omarchy-toggle-hybrid-gpu"}));
+        QCOMPARE(store.terminalCommand("hybridGpu"), (QStringList{"hexciri-toggle-hybrid-gpu"}));
         // Reminders, panels, and plugin copies are checked.
         QCOMPARE(store.act("reminder.set", {30, "Tea"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-reminder 30 Tea"));
+        QVERIFY(sys.calls.contains("hexciri-reminder 30 Tea"));
         QVERIFY(store.act("reminder.set", {5000, ""}).contains("24 hours"));
         QVERIFY(store.act("summon", {"omarchy.anything"}).contains("Unknown panel"));
-        QCOMPARE(store.act("summon", {"omarchy.wifiqr"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-shell shell summon omarchy.wifiqr"));
-        QVERIFY(store.act("plugin.clone", {"someone.widget"}).contains("Omarchy's own"));
-        QCOMPARE(store.act("plugin.clone", {"omarchy.clock"}), QString());
-        QVERIFY(sys.calls.contains("omarchy-plugin-clone omarchy.clock"));
+        QCOMPARE(store.act("summon", {"hexciri.wifiqr"}), QString());
+        QVERIFY(sys.calls.contains("hexciri-shell shell summon hexciri.wifiqr"));
+        QVERIFY(store.act("plugin.clone", {"someone.widget"}).contains("Hexciri's own"));
+        QCOMPARE(store.act("plugin.clone", {"hexciri.clock"}), QString());
+        QVERIFY(sys.calls.contains("hexciri-plugin-clone hexciri.clock"));
     }
 
     // ---- Restore Defaults ------------------------------------------------------------
     void panesGoBackToWhatOmarchyShips() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/config/omarchy/shell.json", R"({"idle":{"screensaver":150,"lock":300},"dock":{"pinned":["foot"]}})");
-        writeText(dir.path() + "/config/omarchy/shell.json", R"({"idle":{"screensaver":600,"lock":900}})");
+        writeText(dir.path() + "/omarchy/config/hexciri/shell.json", R"({"idle":{"screensaver":150,"lock":300},"dock":{"pinned":["foot"]}})");
+        writeText(dir.path() + "/config/hexciri/shell.json", R"({"idle":{"screensaver":600,"lock":900}})");
         writeText(dir.path() + "/omarchy/default/hypr/input.lua", "local non_latin_layouts =\n  \" ara ru \"\n");
         sys.answer("hyprctl -j getoption input:kb_layout", R"({"str":"us,ara"})");
         sys.answer("hyprctl -j getoption input:kb_options", R"({"str":"compose:ralt"})");
-        sys.answer("omarchy-bar get omarchy.clock format", "h:mm AP");
+        sys.answer("hexciri-bar get hexciri.clock format", "h:mm AP");
         Store store(pathsIn(dir), sys.exec());
 
         // What would change is listed first, with the value it goes back to.
@@ -2319,13 +2319,13 @@ private slots:
         // to switch since Arabic can't type Latin.
         QCOMPARE(store.resetPane("keyboard"), QString());
         QCOMPARE(store.managedState().value("hypr").toObject().value("input:kb_options").toString(),
-                 QString("omarchy:shift_caps_compose,grp:alts_toggle"));
+                 QString("hexciri:shift_caps_compose,grp:alts_toggle"));
 
         // The bar goes back through Omarchy's own reset; the clock too.
         QCOMPARE(store.resetPane("bar"), QString());
-        QVERIFY(sys.calls.contains("omarchy-bar defaults"));
+        QVERIFY(sys.calls.contains("hexciri-bar defaults"));
         QCOMPARE(store.resetPane("general"), QString());
-        QVERIFY(sys.calls.contains("omarchy-bar set omarchy.clock format dddd HH:mm"));
+        QVERIFY(sys.calls.contains("hexciri-bar set hexciri.clock format dddd HH:mm"));
         // Personal settings are never part of a reset.
         QVERIFY(!sys.calls.join("|").contains("hostnamectl set-hostname"));
         QVERIFY(store.managedState().value("hypr").toObject().value("input:kb_layout").isUndefined());
@@ -2336,7 +2336,7 @@ private slots:
         QTemporaryDir dir;
         FakeSystem sys;
         sys.answer("hyprctl -j getoption decoration:rounding", R"({"int":6})");
-        writeText(dir.path() + "/state/omarchy/current/theme/colors.toml", "foreground = \"#112233\"\n");
+        writeText(dir.path() + "/state/hexciri/current/theme/colors.toml", "foreground = \"#112233\"\n");
         Paths paths = pathsIn(dir);
         paths.data = dir.path() + "/data";
         Store store(paths, sys.exec());
@@ -2347,17 +2347,17 @@ private slots:
         QVERIFY(svg.contains(R"(rx="64.0")"));
         // The hook goes in through Omarchy's own installer, once.
         QCOMPARE(store.ensureIconHook(), QString());
-        QVERIFY(sys.calls.join("|").contains("omarchy-hook-install theme-set "));
-        writeText(dir.path() + "/config/omarchy/hooks/theme-set.d/hexciri-settings-icon", "x");
+        QVERIFY(sys.calls.join("|").contains("hexciri-hook-install theme-set "));
+        writeText(dir.path() + "/config/hexciri/hooks/theme-set.d/hexciri-settings-icon", "x");
         sys.calls.clear();
         QCOMPARE(store.ensureIconHook(), QString());
-        QVERIFY(!sys.calls.join("|").contains("omarchy-hook-install"));
+        QVERIFY(!sys.calls.join("|").contains("hexciri-hook-install"));
         // A foreground that isn't a plain hex color never reaches the file:
         // the default color is drawn instead, or nothing at all.
-        writeText(dir.path() + "/state/omarchy/current/theme/colors.toml", "foreground = \"red\\\" onload\"\n");
+        writeText(dir.path() + "/state/hexciri/current/theme/colors.toml", "foreground = \"red\\\" onload\"\n");
         store.writeThemedIcon();
         QVERIFY(!readText(dir.path() + "/data/icons/hicolor/scalable/apps/hexciri-settings.svg").contains("onload"));
-        writeText(dir.path() + "/state/omarchy/current/theme/colors.toml", "foreground = \"red\"\n");
+        writeText(dir.path() + "/state/hexciri/current/theme/colors.toml", "foreground = \"red\"\n");
         QVERIFY(store.writeThemedIcon().contains("isn't a color"));
     }
 
@@ -2394,19 +2394,19 @@ private slots:
                               "desktop.gaps", "lock.lockAfter", "bar.batteryPercentage", "sound.outputVolume",
                               "keyboard.repeatRate", "desktop.borderSize"};
         QStringList ids, lists;
-        StateWatcher::resolve(rules, all, p.state + "/omarchy/notifications/quiet.json", ids, lists);
+        StateWatcher::resolve(rules, all, p.state + "/hexciri/notifications/quiet.json", ids, lists);
         QCOMPARE(ids, QStringList{"notifications.doNotDisturb"});
 
         // A toggle's file appearing in its directory.
         ids.clear();
-        StateWatcher::resolve(rules, all, p.state + "/omarchy/toggles/hypr/no-animations.lua", ids, lists);
+        StateWatcher::resolve(rules, all, p.state + "/hexciri/toggles/hypr/no-animations.lua", ids, lists);
         QVERIFY(ids.contains("appearance.animations"));
         QVERIFY(ids.contains("desktop.gaps"));
         QVERIFY(!ids.contains("notifications.doNotDisturb"));
 
         ids.clear();
         lists.clear();
-        StateWatcher::resolve(rules, all, p.config + "/omarchy/shell.json", ids, lists);
+        StateWatcher::resolve(rules, all, p.config + "/hexciri/shell.json", ids, lists);
         QVERIFY(ids.contains("lock.lockAfter"));
         QVERIFY(ids.contains("bar.batteryPercentage"));
         QVERIFY(lists.contains("bar"));
@@ -2417,7 +2417,7 @@ private slots:
 
         // Something else beside a watched file is nothing.
         ids.clear();
-        StateWatcher::resolve(rules, all, p.config + "/omarchy/other.json", ids, lists);
+        StateWatcher::resolve(rules, all, p.config + "/hexciri/other.json", ids, lists);
         QVERIFY(ids.isEmpty());
     }
 
@@ -2451,26 +2451,26 @@ private slots:
     void backendShowsChangesMadeElsewhere() {
         QTemporaryDir dir;
         const Paths p = pathsIn(dir);
-        QDir().mkpath(p.state + "/omarchy/notifications");
-        writeText(p.state + "/omarchy/notifications/quiet.json", "{\"dnd\":false}");
+        QDir().mkpath(p.state + "/hexciri/notifications");
+        writeText(p.state + "/hexciri/notifications/quiet.json", "{\"dnd\":false}");
         auto sys = std::make_shared<FakeSystem>();
-        sys->answer("omarchy-shell notifications isDnd", "off");
+        sys->answer("hexciri-shell notifications isDnd", "off");
         Backend backend(std::make_shared<Store>(p, sys->exec()));
         backend.watch(false);
         backend.refresh("notifications.doNotDisturb");
         QTRY_COMPARE(backend.values().value("notifications.doNotDisturb"), QVariant(false));
 
-        sys->answer("omarchy-shell notifications isDnd", "on");
+        sys->answer("hexciri-shell notifications isDnd", "on");
         // The shell writes beside the file and renames it over.
-        writeText(p.state + "/omarchy/notifications/quiet.json.tmp", "{\"dnd\":true}");
-        QVERIFY(QFile::remove(p.state + "/omarchy/notifications/quiet.json"));
-        QVERIFY(QFile::rename(p.state + "/omarchy/notifications/quiet.json.tmp",
-                              p.state + "/omarchy/notifications/quiet.json"));
+        writeText(p.state + "/hexciri/notifications/quiet.json.tmp", "{\"dnd\":true}");
+        QVERIFY(QFile::remove(p.state + "/hexciri/notifications/quiet.json"));
+        QVERIFY(QFile::rename(p.state + "/hexciri/notifications/quiet.json.tmp",
+                              p.state + "/hexciri/notifications/quiet.json"));
         QTRY_COMPARE(backend.values().value("notifications.doNotDisturb"), QVariant(true));
 
         // And written in place.
-        sys->answer("omarchy-shell notifications isDnd", "off");
-        writeText(p.state + "/omarchy/notifications/quiet.json", "{\"dnd\":false}   ");
+        sys->answer("hexciri-shell notifications isDnd", "off");
+        writeText(p.state + "/hexciri/notifications/quiet.json", "{\"dnd\":false}   ");
         QTRY_COMPARE(backend.values().value("notifications.doNotDisturb"), QVariant(false));
     }
 
