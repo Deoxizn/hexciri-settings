@@ -334,6 +334,19 @@ void Store::buildMore() {
     }
     {
         Setting s;
+        s.id = "power.chargeLimit"; s.pane = "power"; s.type = "choice"; s.label = "Charge limit";
+        s.choices = asVariants({"off", "on", "once"});
+        s.read = [this] {
+            const QString state = output("hexciri-battery-limit", {"status"}).trimmed();
+            if (state == "mixed")
+                return QVariant("on");
+            return QVariant(state);
+        };
+        s.write = [this](const QVariant &v) { return runOk("hexciri-battery-limit", {v.toString()}, 30000); };
+        add(s);
+    }
+    {
+        Setting s;
         s.id = "keyboard.backlight"; s.pane = "keyboard"; s.type = "int"; s.label = "Keyboard brightness";
         s.min = 0; s.max = 100;
         s.read = [this] {
@@ -1261,7 +1274,7 @@ QString Store::actMore(const QString &action, const QVariantList &args) {
 bool Store::isMachineSpecific(const QString &id) {
     static const QStringList ids{"security.gitName", "security.gitEmail", "general.dictation", "general.hostname", "general.timezone", "general.autoTime", "network.dns", "wifi.band",
                                  "wifi.enabled", "bluetooth.enabled", "display.brightness", "keyboard.backlight",
-                                 "power.profile", "power.acProfile", "power.batteryProfile", "display.laptopScreen",
+                                 "power.profile", "power.acProfile", "power.batteryProfile", "power.chargeLimit", "display.laptopScreen",
                                  "display.mirror", "display.nightLight", "notifications.doNotDisturb",
                                  "pointer.touchpad", "pointer.touchscreen", "lock.stayAwake",
                                  "keyboard.model", "general.screenshotDir", "general.screenrecordDir"};

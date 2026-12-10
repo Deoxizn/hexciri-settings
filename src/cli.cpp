@@ -106,8 +106,9 @@ hexciri-settings export ~/Documents        # import <file> applies one
   `hexciri-settings open <pane>/<page>` on a page inside one: general/about,
   general/update, general/language, general/datetime, general/loginitems,
   general/webapps, general/apps, general/troubleshooting,
-  general/settingsapp, general/hooks, appearance/themes, desktop/rules, lock/bootscreen,
-  keyboard/shortcuts, general/sync. If Settings is open, that window switches to it.
+  general/settingsapp, general/hooks, appearance/themes, appearance/icons,
+  desktop/rules, lock/bootscreen, keyboard/shortcuts, general/sync. If Settings is open, that
+  window switches to it.
 - `hexciri-settings sync status` shows whether Sync is connected to a repository
   and whether it has newer settings; `sync upload` sends this computer's
   settings and apps there, and `sync apply` brings this computer to match

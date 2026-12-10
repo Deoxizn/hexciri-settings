@@ -24,7 +24,27 @@ SettingsPage {
         title: qsTr("Dock")
         footer: qsTr("The dock appears on floating workspaces.")
         ChoiceRow { setting: "desktop.dockPosition"; label: qsTr("Position on screen"); options: page.sides }
-        ToggleRow { setting: "desktop.dockAutohide"; label: qsTr("Automatically hide and show the dock") }
+        ChoiceRow {
+            id: dockVisibilityRow
+            setting: "desktop.dockVisibility"
+            label: qsTr("Visibility")
+            options: [
+                { value: "always", text: qsTr("Always") },
+                { value: "first-app", text: qsTr("Until the first app opens") },
+                { value: "hidden", text: qsTr("Hidden until the pointer reaches the edge") },
+                { value: "off", text: qsTr("Off") }
+            ]
+        }
+        ChoiceRow {
+            setting: "desktop.dockBackground"
+            label: qsTr("Background")
+            dimmed: dockVisibilityRow.value === "off"
+            options: [
+                { value: "auto", text: qsTr("Auto") },
+                { value: "glassy", text: qsTr("Glassy") },
+                { value: "none", text: qsTr("Clear") }
+            ]
+        }
         Repeater {
             model: page.pinned
             delegate: SettingRow {

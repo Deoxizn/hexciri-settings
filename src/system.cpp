@@ -167,6 +167,7 @@ QVariant Store::listSystem(const QString &name) {
         return QVariantMap{
             {"sshd", output("systemctl", {"is-enabled", "sshd"}) == "enabled"},
             {"fingerprint", run("hexciri-pkg-present", {"fprintd"}).ok()},
+            {"fingerprintHardware", run("hexciri-hw-fingerprint", {}).ok()},
             {"fido2", run("hexciri-pkg-present", {"pam-u2f"}).ok()},
             {"docker", !QStandardPaths::findExecutable("docker").isEmpty()},
             {"dockerSudoless", dockerSudoless},
@@ -181,6 +182,7 @@ QVariant Store::listSystem(const QString &name) {
             {"haptics", run("hexciri-hw-dell-xps-haptic-touchpad", {}).ok()
                             && !QStandardPaths::findExecutable("dell-xps-touchpad-haptics").isEmpty()},
             {"themeExtras", run("hexciri-theme-extras", {}).ok()},
+            {"iconExtras", run("hexciri-icons-extras", {}).ok()},
             {"kernel", output("hexciri-kernel", {"get"})},
             {"kernels", output("hexciri-kernel", {"list"}).split('\n', Qt::SkipEmptyParts)}};
     }
@@ -190,6 +192,8 @@ QVariant Store::listSystem(const QString &name) {
             {"hybridGpu", run("hexciri-hw-hybrid-gpu", {}).ok()},
             {"hybridMode", readText("/etc/supergfxd.conf").contains("\"mode\": \"Hybrid\"")},
             {"wifiConnected", run("hexciri-network-wifi-connected", {}).ok()},
+            {"keyboardTopRow", output("hexciri-device-keyboard-toprow", {})},
+            {"uefi", QFileInfo("/sys/firmware/efi").isDir()},
             {"sshAgent", run("systemctl", {"--user", "-q", "is-enabled", "gcr-ssh-agent.socket"}).ok()}};
     }
     if (name == "reminders")
@@ -280,6 +284,8 @@ QString Store::actSystem(const QString &action, const QVariantList &args) {
         return act("edit", {"xcompose"});
     if (action == "restart.shell")
         return launch("hexciri-restart-shell", {});
+    if (action == "restart.browser")
+        return launch("hexciri-restart-browser", {});
     if (action == "restart.nightLight")
         return runOk("hexciri-restart-hyprsunset", {}, 15000);
     return tr("Unknown action %1").arg(action);
@@ -301,6 +307,7 @@ QStringList Store::terminalCommand(const QString &id) {
         {"gitSetup", {"hexciri-setup-git"}},
         {"githubLogin", {"gh", "auth", "login", "--web", "--git-protocol", "https"}},
         {"themeUpdate", {"hexciri-theme-update"}},
+        {"iconsUpdate", {"hexciri-icons-update"}},
         {"timeSync", {"hexciri-update-time"}},
         {"restartAudio", {"hexciri-restart-audio"}},
         {"restartWifi", {"hexciri-restart-wifi"}},
@@ -321,6 +328,8 @@ QStringList Store::terminalCommand(const QString &id) {
     const QString kind = id.section(':', 0, 0), value = id.section(':', 1);
     if (kind == "kernel" && output("hexciri-kernel", {"list"}).split('\n').contains(value))
         return {"hexciri-kernel", "set", value};
+    if (kind == "topRow" && (value == "mediakeys" || value == "fnkeys"))
+        return {"hexciri-device-keyboard-toprow", value};
     if (kind == "bootScreen" && output("hexciri-plymouth-list", {}, 10000).split('\n').contains(value))
         return {"hexciri-plymouth-set-by-theme", value};
     if (kind == "font")
@@ -744,7 +753,8 @@ static const QHash<QString, QVariant> &hexciriDefaults() {
         {"appearance.corners", "theme"}, {"appearance.transparency", "transparent"}, {"appearance.animations", true},
         {"appearance.font", "JetBrainsMono Nerd Font"}, {"appearance.textSize", 12}, {"fonts.cjk", "default"},
         {"desktop.barVisible", true}, {"bar.batteryPercentage", false},
-        {"desktop.dockPosition", "bottom"}, {"desktop.dockAutohide", false}, {"desktop.layout", "dwindle"},
+        {"desktop.dockPosition", "bottom"}, {"desktop.dockVisibility", "first-app"}, {"desktop.dockBackground", "auto"},
+        {"desktop.layout", "dwindle"},
         {"desktop.gaps", true}, {"desktop.gapsInner", 5}, {"desktop.gapsOuter", 10}, {"desktop.borderSize", 2},
         {"desktop.dimInactive", false}, {"desktop.cursorWarps", true},
         {"desktop.hideCursor", 0.0}, {"desktop.oneWindowRatio", false},

@@ -6,9 +6,10 @@ import QtQuick.Layouts
 SettingsPage {
     id: page
     pane: ""
-    lists: ["system"]
+    lists: ["system", "hardware"]
 
     readonly property var sys: backend.lists.system || ({})
+    readonly property var hw: backend.lists.hardware || ({})
 
     SettingsGroup {
         separated: false
@@ -17,6 +18,7 @@ SettingsPage {
         Repeater {
             model: [
                 { label: qsTr("The bar and notifications"), glyph: "\u{F06EB}", action: "restart.shell" },
+                { label: qsTr("The browser"), glyph: "\u{F001C}", action: "restart.browser" },
                 { label: qsTr("Sound"), glyph: "\u{F057E}", launch: "restartAudio" },
                 { label: qsTr("Wi-Fi"), glyph: "\u{F05A9}", launch: "restartWifi" },
                 { label: qsTr("Bluetooth"), glyph: "\u{F00AF}", launch: "restartBluetooth" },
@@ -99,6 +101,18 @@ SettingsPage {
     }
 
     SettingsGroup {
+        title: qsTr("Diagnostics")
+        ButtonRow {
+            visible: page.hw.uefi === true
+            label: qsTr("Reboot to BIOS")
+            sublabel: qsTr("Restart into the UEFI firmware setup")
+            glyph: "\u{F061A}"
+            text: qsTr("Reboot…")
+            onClicked: firmwareDialog.open()
+        }
+    }
+
+    SettingsGroup {
         title: qsTr("Start Over")
         footer: qsTr("Erases your files, apps, and settings and puts the computer back to a fresh Hexciri install.")
         ButtonRow {
@@ -107,6 +121,23 @@ SettingsPage {
             tint: ui.urgent
             text: qsTr("Reset Computer…")
             onClicked: { factory.typed = ""; factory.open() }
+        }
+    }
+
+    OmaDialog {
+        id: firmwareDialog
+        title: qsTr("Reboot to BIOS?")
+        acceptText: qsTr("Reboot")
+        onAccepted: backend.act("system.firmware", [])
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("This computer will restart straight into its UEFI firmware setup. Save any open work first.")
+            horizontalAlignment: Text.AlignLeft
+            color: ui.muted
+            font.family: ui.font
+            font.pixelSize: ui.small
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
         }
     }
 

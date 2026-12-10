@@ -162,6 +162,21 @@ void Store::buildHexciri() {
     // ---- Wallpaper and theme --------------------------------------------------------
     {
         Setting s;
+        s.id = "appearance.icons"; s.pane = "appearance"; s.type = "choice";
+        s.label = "Icon set";
+        s.choicesList = "iconSets";
+        s.read = [this] { return QVariant(output("hexciri-icons-current", {})); };
+        s.write = [this](const QVariant &v) {
+            static const QRegularExpression valid("^[A-Za-z0-9_][A-Za-z0-9 ._+-]*$");
+            const QString name = v.toString().trimmed();
+            if (!valid.match(name).hasMatch() || name.contains(".."))
+                return tr("Unknown icon set %1").arg(name);
+            return runOk("hexciri-icons-set", {name}, 60000);
+        };
+        add(s);
+    }
+    {
+        Setting s;
         s.id = "appearance.backgroundIntros"; s.pane = "wallpaper"; s.type = "bool";
         s.label = "Play a theme's intro video";
         s.read = [this] { return QVariant(!flag("background-intros-off")); };
@@ -432,6 +447,36 @@ QVariant Store::listHexciri(const QString &name) {
             fileText(m_paths.state + "/hexciri/settings/weather.json").toUtf8()).object();
         return QVariantMap{{"name", o.value("name").toString()}, {"set", !o.isEmpty()}};
     }
+    if (name == "iconSets") {
+        QVariantList out;
+        const QString current = output("hexciri-icons-current", {});
+        const QString cache = qEnvironmentVariableIsEmpty("XDG_CACHE_HOME")
+            ? m_paths.home + "/.cache" : qEnvironmentVariable("XDG_CACHE_HOME");
+        auto findPreview = [](const QString &dir) {
+            for (const char *ext : {"png", "jpg", "jpeg", "webp"}) {
+                const QString path = dir + "/preview." + QLatin1String(ext);
+                if (QFileInfo::exists(path))
+                    return QUrl::fromLocalFile(path).toString();
+            }
+            return QString();
+        };
+        for (const QString &set : output("hexciri-icons-list", {}, 10000).split('\n', Qt::SkipEmptyParts)) {
+            const QString slug = set.toLower().replace(' ', '-');
+            QString preview = findPreview(m_paths.config + "/hexciri/icons/" + slug);
+            if (preview.isEmpty())
+                preview = findPreview(m_paths.hexciri + "/icons/" + slug);
+            if (preview.isEmpty()) {
+                const QString drawn = cache + "/hexciri/icons-selector/drawn/" + slug + ".png";
+                if (QFileInfo::exists(drawn))
+                    preview = QUrl::fromLocalFile(drawn).toString();
+            }
+            const bool isOriginal = slug == "original";
+            out << QVariantMap{{"name", set}, {"slug", slug}, {"preview", preview}, {"current", set == current},
+                               {"custom", !isOriginal && QFileInfo(m_paths.config + "/hexciri/icons/" + slug).isDir()},
+                               {"stock", isOriginal || QFileInfo(m_paths.hexciri + "/icons/" + slug).isDir()}};
+        }
+        return out;
+    }
     if (name == "editors") {
         // Which editors Hexciri themes are installed, so their switches show.
         QVariantMap out;
@@ -492,6 +537,18 @@ QString Store::actHexciri(const QString &action, const QVariantList &args) {
         if (!picked.ok() || picked.text().trimmed().isEmpty())
             return {};
         return write(a0, picked.text().trimmed().section('\n', 0, 0));
+    }
+    if (action == "icons.install") {
+        static const QRegularExpression url(R"(^(https://[^\s'\"]+|git@[A-Za-z0-9.-]+:[^\s'\"]+)$)");
+        if (!url.match(a0).hasMatch())
+            return tr("Enter a git URL, like https://github.com/someone/hexciri-icons");
+        return runOk("hexciri-icons-install", {a0}, 300000);
+    }
+    if (action == "icons.remove") {
+        static const QRegularExpression slug("^[a-z0-9_][a-z0-9._+-]*$");
+        if (!slug.match(a0).hasMatch() || a0 == "original" || !QFileInfo(m_paths.config + "/hexciri/icons/" + a0).isDir())
+            return tr("Only icon sets you added can be removed");
+        return runOk("hexciri-icons-remove", {a0}, 30000);
     }
     if (action.startsWith("hook.")) {
         const QString type = a0, file = args.value(1).toString();

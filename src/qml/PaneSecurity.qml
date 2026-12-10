@@ -42,6 +42,7 @@ SettingsPage {
         footer: qsTr("Your login password unlocks the screen and approves changes to the system. Each of these opens a terminal to walk you through it.")
         ButtonRow {
             label: qsTr("Login password")
+            sublabel: qsTr("Also updates the system disk password when the drive is encrypted")
             glyph: "\u{F0306}"
             text: qsTr("Change…")
             onClicked: backend.act("launch", ["password"])
