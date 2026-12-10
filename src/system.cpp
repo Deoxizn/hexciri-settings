@@ -184,6 +184,9 @@ QVariant Store::listSystem(const QString &name) {
                             && !QStandardPaths::findExecutable("dell-xps-touchpad-haptics").isEmpty()},
             {"themeExtras", run("hexciri-theme-extras", {}).ok()},
             {"iconExtras", run("hexciri-icons-extras", {}).ok()},
+            // hexciri-repo-sync only exists on installs that updated past
+            // unit 201; older installs show the row dimmed with a note.
+            {"repoSync", !QStandardPaths::findExecutable("hexciri-repo-sync").isEmpty()},
             {"kernel", output("hexciri-kernel", {"get"})},
             {"kernels", output("hexciri-kernel", {"list"}).split('\n', Qt::SkipEmptyParts)}};
     }

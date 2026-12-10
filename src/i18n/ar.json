@@ -1655,5 +1655,9 @@
   "Dock visibility": "Dock visibility",
   "Dock background": "Dock background",
   "Charge limit": "Charge limit",
-  "Icon set": "Icon set"
+  "Icon set": "Icon set",
+  "Hexciri repo sync": "Hexciri repo sync",
+  "Sync only the Hexciri repo, without updating the system": "Sync only the Hexciri repo, without updating the system",
+  "Update Hexciri first, repo sync comes with a newer update": "Update Hexciri first, repo sync comes with a newer update",
+  "Sync Now": "Sync Now"
 }

@@ -1433,6 +1433,7 @@ QString Store::launchInTerminal(const QString &id) {
     // menus do it, so prompts and passwords stay in a real terminal.
     static const QMap<QString, QStringList> commands{
         {"update", {"hexciri-update"}},
+        {"repoSync", {"hexciri", "repo-sync"}},
         {"fingerprint", {"hexciri-setup-security-fingerprint"}},
         {"fido2", {"hexciri-setup-security-fido2"}},
         {"sshAgent", {"hexciri-setup-security-ssh-agent"}},

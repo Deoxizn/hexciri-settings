@@ -737,6 +737,37 @@ private slots:
         QVERIFY(store.act("edit", {"../../etc/passwd"}).contains("Unknown file"));
     }
 
+    void repoSyncRowIsOfferedWhenTheCommandExistsAndLaunchesIt() {
+        QTemporaryDir dir;
+        FakeSystem sys;
+        QDir().mkpath(dir.path() + "/bin");
+        // A fake hexciri-repo-sync on PATH: the system list reports it.
+        writeText(dir.path() + "/bin/hexciri-repo-sync", "#!/bin/sh\n");
+        QFile::setPermissions(dir.path() + "/bin/hexciri-repo-sync", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        const QByteArray path = qgetenv("PATH");
+        qputenv("PATH", (dir.path() + "/bin").toUtf8() + ":" + path);
+        Store store(pathsIn(dir), sys.exec());
+        QCOMPARE(store.list("system").toMap().value("repoSync").toBool(), true);
+        qputenv("PATH", path);
+        Store bare(pathsIn(dir), sys.exec());
+        QCOMPARE(bare.list("system").toMap().value("repoSync").toBool(), false);
+
+        // The launch opens a terminal running `hexciri repo-sync`: a fake
+        // terminal launcher records what it was asked to run.
+        const QString marker = dir.path() + "/launched.txt";
+        writeText(dir.path() + "/bin/hexciri-launch-floating-terminal-with-presentation",
+                  "#!/bin/sh\necho \"$@\" >> " + marker.toUtf8() + "\n");
+        QFile::setPermissions(dir.path() + "/bin/hexciri-launch-floating-terminal-with-presentation",
+                              QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        qputenv("PATH", (dir.path() + "/bin").toUtf8() + ":" + path);
+        QCOMPARE(store.act("launch", {"repoSync"}), QString());
+        qputenv("PATH", path);
+        for (int i = 0; i < 50 && !QFile::exists(marker); ++i)
+            QTest::qWait(100);
+        QVERIFY2(QFile::exists(marker), "terminal launcher never ran");
+        QVERIFY(readText(marker).contains("'hexciri' 'repo-sync'"));
+    }
+
     void configFilesListWhereEachPagesFileIs() {
         QTemporaryDir dir;
         FakeSystem sys;

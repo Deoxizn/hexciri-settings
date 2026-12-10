@@ -9,6 +9,7 @@ SettingsPage {
 
     readonly property var about: backend.lists.about || ({})
     readonly property var updates: backend.lists.updates || ({})
+    readonly property var system: backend.lists.system || ({})
     readonly property bool checking: backend.busy.indexOf("list:updates") >= 0
 
     SettingsGroup {
@@ -32,6 +33,14 @@ SettingsPage {
             text: qsTr("Update Now")
             highlighted: page.updates.available === true
             onClicked: backend.act("launch", ["update"])
+        }
+        ButtonRow {
+            label: qsTr("Hexciri repo sync")
+            sublabel: page.system.repoSync ? qsTr("Sync only the Hexciri repo, without updating the system")
+                     : qsTr("Update Hexciri first, repo sync comes with a newer update")
+            text: qsTr("Sync Now")
+            dimmed: page.system.repoSync !== true
+            onClicked: if (page.system.repoSync) backend.act("launch", ["repoSync"])
         }
     }
 
