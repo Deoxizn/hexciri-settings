@@ -1433,5 +1433,9 @@
   "Screenshots folder": "Ekran görüntüleri klasörü",
   "Screen recordings folder": "Ekran kayıtları klasörü",
   "Hexciri's default mise tools": "Hexciri'nin varsayılan mise araçları",
-  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Kodlama ajanları, gh, Node ve uv; her biri ilk çalıştırdığınızda kurulur. mise ile kendiniz kurduğunuz araçlar her durumda kalır."
+  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Kodlama ajanları, gh, Node ve uv; her biri ilk çalıştırdığınızda kurulur. mise ile kendiniz kurduğunuz araçlar her durumda kalır.",
+  "Corner": "Corner",
+  "Line": "Line",
+  "Lock screen style": "Lock screen style",
+  "Plain": "Plain"
 }

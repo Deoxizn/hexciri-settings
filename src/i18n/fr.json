@@ -1469,5 +1469,9 @@
   "Screenshots folder": "Dossier des captures d'écran",
   "Screen recordings folder": "Dossier des enregistrements d'écran",
   "Hexciri's default mise tools": "Outils mise par défaut d'Hexciri",
-  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Agents de code, gh, Node et uv, chacun installé au premier lancement. Les outils que vous avez configurés vous-même avec mise restent dans tous les cas."
+  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Agents de code, gh, Node et uv, chacun installé au premier lancement. Les outils que vous avez configurés vous-même avec mise restent dans tous les cas.",
+  "Corner": "Corner",
+  "Line": "Line",
+  "Lock screen style": "Lock screen style",
+  "Plain": "Plain"
 }

@@ -744,25 +744,13 @@ void Store::build() {
     add(commandSetting("desktop.dockPosition", "desktop", "Dock position", strings({"bottom", "left", "right", "top"}),
         [this] { return shellGet("dock.position", "bottom").toString(); },
         [this](const QString &v) { return runOk("hexciri-dock", {"position", v}); }));
-    add(commandSetting("desktop.dockVisibility", "desktop", "Dock visibility", strings({"always", "first-app", "hidden", "off"}),
-        [this] {
-            const QString live = output("hexciri-dock", {"visibility"});
-            if (!live.isEmpty())
-                return live;
-            const QString fromJson = shellGet("dock.visibility", "").toString();
-            if (!fromJson.isEmpty())
-                return fromJson;
-            return shellGet("dock.autohide", false).toBool() ? QStringLiteral("hidden") : QStringLiteral("first-app");
-        },
-        [this](const QString &v) { return runOk("hexciri-dock", {"visibility", v}, 10000); }));
-    add(commandSetting("desktop.dockBackground", "desktop", "Dock background", strings({"auto", "glassy", "none"}),
-        [this] {
-            const QString live = output("hexciri-dock", {"background"});
-            if (!live.isEmpty())
-                return live;
-            return shellGet("dock.background", "auto").toString();
-        },
-        [this](const QString &v) { return runOk("hexciri-dock", {"background", v}, 10000); }));
+    {
+        Setting s;
+        s.id = "desktop.dockAutohide"; s.pane = "desktop"; s.type = "bool"; s.label = "Automatically hide the dock";
+        s.read = [this] { return QVariant(shellGet("dock.autohide", false).toBool()); };
+        s.write = [this](const QVariant &v) { return runOk("hexciri-dock", {"autohide", v.toBool() ? "on" : "off"}); };
+        add(s);
+    }
     add(commandSetting("desktop.layout", "desktop", "Window layout", strings({"dwindle", "scrolling", "floating"}),
         [this] { return output("hexciri-hyprland-workspace-layout-default", {}); },
         [this](const QString &v) { return runOk("hexciri-hyprland-workspace-layout-default", {v}, 10000); }));
@@ -858,6 +846,14 @@ void Store::build() {
         s.choices = idleChoices;
         s.read = [this] { return QVariant(shellGet("idle.lock", 300).toDouble()); };
         s.write = [this](const QVariant &v) { return shellSet("idle.lock", v.toInt()); };
+        add(s);
+    }
+    {
+        Setting s;
+        s.id = "lock.style"; s.pane = "lock"; s.type = "choice"; s.label = "Lock screen style";
+        s.choices = strings({"plain", "clock", "line", "corner"});
+        s.read = [this] { return shellGet("lock.style", "plain").toString(); };
+        s.write = [this](const QVariant &v) { return shellSet("lock.style", v.toString()); };
         add(s);
     }
     {
@@ -978,7 +974,7 @@ void Store::build() {
 
 QStringList Store::listNames() const {
     return {"capabilities", "about", "battery", "updates", "wifi", "wifiScan", "bluetooth", "sinks", "sources", "monitors",
-            "themes", "iconSets", "backgrounds", "fonts", "languages", "timezones", "keyboardLayouts", "keybindings",
+            "themes", "backgrounds", "fonts", "languages", "timezones", "keyboardLayouts", "keybindings",
             "powerProfiles", "vpn", "plugins", "pluginUpdates", "bar", "apps", "fileTypes", "webapps", "dock",
             "wifiBand", "power", "crashMutes", "shortcuts", "loginItems", "windowRules", "firewall", "printers",
             "storage", "homeUsage", "snapshots", "managed", "menuSearch",
@@ -1068,20 +1064,6 @@ QVariant Store::listConfigFiles() const {
     return out;
 }
 
-static QString systemBatteryDir() {
-    const QDir dir("/sys/class/power_supply");
-    for (const QString &name : dir.entryList(QDir::NoDotAndDotDot | QDir::AllEntries, QDir::Name)) {
-        const QString path = dir.filePath(name);
-        if (readFile(path + "/type").trimmed() != "Battery")
-            continue;
-        if (readFile(path + "/scope").trimmed() == "Device")
-            continue;
-        return path;
-    }
-    const QStringList bats = dir.entryList({"BAT*"}, QDir::AllEntries, QDir::Name);
-    return bats.isEmpty() ? QString() : dir.filePath(bats.first());
-}
-
 QVariant Store::list(const QString &name) {
     if (name == "capabilities") {
         const QString devices = output("nmcli", {"-t", "-f", "TYPE", "device"});
@@ -1095,7 +1077,7 @@ QVariant Store::list(const QString &name) {
         return entry({{"wifi", devices.split('\n').contains("wifi")},
                       {"bluetooth", !QDir("/sys/class/bluetooth").entryList(QDir::NoDotAndDotDot | QDir::AllEntries).isEmpty()},
                       {"backlight", !QDir("/sys/class/backlight").entryList(QDir::NoDotAndDotDot | QDir::AllEntries).isEmpty()},
-                      {"battery", !systemBatteryDir().isEmpty()},
+                      {"battery", !QDir("/sys/class/power_supply").entryList({"BAT*"}, QDir::AllEntries).isEmpty()},
                       {"touchpad", touchpad}, {"hyprland", m_paths.hyprland}});
     }
     if (name == "extraPanes") {
@@ -1154,41 +1136,12 @@ QVariant Store::list(const QString &name) {
                       {"uptimeSeconds", uptime}});
     }
     if (name == "battery") {
-        const QString dir = systemBatteryDir();
-        QVariantMap out;
-        if (!dir.isEmpty()) {
-            out["percent"] = readFile(dir + "/capacity").trimmed().toInt();
-            out["status"] = readFile(dir + "/status").trimmed();
-            auto sysfsDouble = [&dir](const QString &file) {
-                bool ok = false;
-                const double v = readFile(dir + "/" + file).trimmed().toDouble(&ok);
-                return ok && v > 0 ? v : 0.0;
-            };
-            double full = sysfsDouble("energy_full"), design = sysfsDouble("energy_full_design");
-            if (full <= 0 || design <= 0) {
-                full = sysfsDouble("charge_full");
-                design = sysfsDouble("charge_full_design");
-            }
-            if (full > 0 && design > 0)
-                out["health"] = qBound(1, qRound(full * 100.0 / design), 100);
-            const int cycles = readFile(dir + "/cycle_count").trimmed().toInt();
-            if (cycles > 0)
-                out["cycles"] = cycles;
-        }
-        for (const QString &line : output("hexciri-battery-limit", {"status", "--shell"}, 5000).split('\n', Qt::SkipEmptyParts)) {
-            const QString key = line.section('\t', 0, 0), val = line.section('\t', 1).trimmed();
-            if (key == "supported")
-                out["limitSupported"] = val == "1";
-            else if (key == "state")
-                out["limitState"] = val;
-            else if (key == "mode")
-                out["limitMode"] = val;
-            else if (key == "end" && val.toInt() > 0)
-                out["limitEnd"] = val.toInt();
-            else if (key == "start" && val.toInt() > 0)
-                out["limitStart"] = val.toInt();
-        }
-        return out;
+        const QStringList batteries = QDir("/sys/class/power_supply").entryList({"BAT*"}, QDir::AllEntries);
+        if (batteries.isEmpty())
+            return QVariantMap();
+        const QString dir = "/sys/class/power_supply/" + batteries.first();
+        return entry({{"percent", readFile(dir + "/capacity").trimmed().toInt()},
+                      {"status", readFile(dir + "/status").trimmed()}});
     }
     if (name == "updates") {
         const ProcResult r = run("hexciri-update-available", {}, 60000);
@@ -1377,7 +1330,7 @@ QVariant Store::list(const QString &name) {
         return listMore(name);
     if (QStringList{"security", "system", "branding", "bootScreens", "hardware", "reminders", "fontCatalog"}.contains(name))
         return listSystem(name);
-    if (QStringList{"hooks", "keyboardModels", "keyboardVariants", "weather", "iconSets", "editors"}.contains(name))
+    if (QStringList{"hooks", "keyboardModels", "keyboardVariants", "weather", "editors"}.contains(name))
         return listHexciri(name);
     if (name == "sync")
         return listSync();
@@ -1428,7 +1381,7 @@ QString Store::launchInTerminal(const QString &id) {
         {"fingerprint", {"hexciri-setup-security-fingerprint"}},
         {"fido2", {"hexciri-setup-security-fido2"}},
         {"sshAgent", {"hexciri-setup-security-ssh-agent"}},
-        {"password", {"hexciri-drive-password", "--login"}},
+        {"password", {"passwd"}},
         {"drivePassword", {"hexciri-drive-password"}},
         {"inputMethods", {"hexciri-setup-input"}},
         {"firmware", {"hexciri-update-firmware"}},
@@ -1836,8 +1789,6 @@ QString Store::act(const QString &action, const QVariantList &args) {
         return resetHypr(a0);
     if (action == "system.lock")
         return runOk("hexciri-system-lock", {}, 5000);
-    if (action == "system.firmware")
-        return runOk("hexciri-system", {"firmware"}, 10000);
     if (action == "notifications.test")
         return runOk("hexciri-notification-send", {"-g", "󰂚", "Settings", "This is how notifications look."}, 5000);
     if (action == "about.open")

@@ -127,7 +127,7 @@ class OmasettingsTests : public QObject {
         Paths p;
         p.config = dir.path() + "/config";
         p.state = dir.path() + "/state";
-        p.omarchy = dir.path() + "/omarchy";
+        p.hexciri = dir.path() + "/omarchy";
         p.home = dir.path() + "/home";
         p.downloads = dir.path() + "/home/Downloads";
         p.hyprland = true;
@@ -321,16 +321,20 @@ private slots:
     void idleTimesEditShellJsonInPlace() {
         QTemporaryDir dir;
         FakeSystem sys;
-        writeText(dir.path() + "/omarchy/config/omarchy/shell.json", R"({"idle":{"screensaver":150,"lock":300}})");
-        writeText(dir.path() + "/config/omarchy/shell.json", "{\n  \"bar\": {\n    \"position\": \"top\"\n  },\n  \"version\": 1\n}\n");
+        writeText(dir.path() + "/omarchy/config/hexciri/shell.json", R"({"idle":{"screensaver":150,"lock":300}})");
+        writeText(dir.path() + "/config/hexciri/shell.json", "{\n  \"bar\": {\n    \"position\": \"top\"\n  },\n  \"version\": 1\n}\n");
         Store store(pathsIn(dir), sys.exec());
-        QCOMPARE(store.read("lock.lockAfter").toInt(), 300); // from Omarchy's defaults
+        QCOMPARE(store.read("lock.lockAfter").toInt(), 300); // from Hexciri's defaults
         QCOMPARE(store.write("lock.lockAfter", 900), QString());
         QCOMPARE(store.read("lock.lockAfter").toInt(), 900);
-        const QString text = readText(dir.path() + "/config/omarchy/shell.json");
+        const QString text = readText(dir.path() + "/config/hexciri/shell.json");
         QVERIFY(text.contains("\n  \"bar\": {\n    \"position\": \"top\""));
         QVERIFY(text.contains("\"lock\": 900"));
         QCOMPARE(store.read("lock.screensaverAfter").toInt(), 150);
+        QCOMPARE(store.read("lock.style").toString(), QString("plain")); // unset means plain
+        QCOMPARE(store.write("lock.style", "clock"), QString());
+        QCOMPARE(store.read("lock.style").toString(), QString("clock"));
+        QVERIFY(readText(dir.path() + "/config/hexciri/shell.json").contains("\"style\": \"clock\""));
     }
 
     void shellTomlKeepsEverythingElse() {

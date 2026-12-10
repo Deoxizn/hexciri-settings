@@ -44,6 +44,19 @@ SettingsPage {
     }
 
     SettingsGroup {
+        ChoiceRow {
+            setting: "lock.style"
+            label: qsTr("Lock screen style")
+            options: [
+                { value: "plain", text: qsTr("Plain") },
+                { value: "clock", text: qsTr("Clock") },
+                { value: "line", text: qsTr("Line") },
+                { value: "corner", text: qsTr("Corner") }
+            ]
+        }
+    }
+
+    SettingsGroup {
         ToggleRow {
             setting: "lock.stayAwake"
             label: qsTr("Keep the computer awake")

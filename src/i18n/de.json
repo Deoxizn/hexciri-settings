@@ -1433,5 +1433,9 @@
   "Screenshots folder": "Ordner für Bildschirmfotos",
   "Screen recordings folder": "Ordner für Bildschirmaufnahmen",
   "Hexciri's default mise tools": "Hexciris Standard-Tools für mise",
-  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Coding-Agents, gh, Node und uv, jeweils beim ersten Start installiert. Tools, die du selbst mit mise eingerichtet hast, bleiben so oder so."
+  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "Coding-Agents, gh, Node und uv, jeweils beim ersten Start installiert. Tools, die du selbst mit mise eingerichtet hast, bleiben so oder so.",
+  "Corner": "Corner",
+  "Line": "Line",
+  "Lock screen style": "Lock screen style",
+  "Plain": "Plain"
 }

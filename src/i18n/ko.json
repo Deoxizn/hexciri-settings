@@ -1397,5 +1397,9 @@
   "Screenshots folder": "스크린샷 폴더",
   "Screen recordings folder": "화면 녹화 폴더",
   "Hexciri's default mise tools": "Hexciri 기본 mise 도구",
-  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "코딩 에이전트, gh, Node, uv로, 각각 처음 실행할 때 설치됩니다. 직접 mise로 설정한 도구는 어느 쪽이든 그대로 남습니다."
+  "Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.": "코딩 에이전트, gh, Node, uv로, 각각 처음 실행할 때 설치됩니다. 직접 mise로 설정한 도구는 어느 쪽이든 그대로 남습니다.",
+  "Corner": "Corner",
+  "Line": "Line",
+  "Lock screen style": "Lock screen style",
+  "Plain": "Plain"
 }
