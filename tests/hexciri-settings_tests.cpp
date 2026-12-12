@@ -748,9 +748,12 @@ private slots:
         qputenv("PATH", (dir.path() + "/bin").toUtf8() + ":" + path);
         Store store(pathsIn(dir), sys.exec());
         QCOMPARE(store.list("system").toMap().value("repoSync").toBool(), true);
-        qputenv("PATH", path);
+        // An empty dir, not the real PATH: a machine with hexciri-repo-sync
+        // installed would otherwise make the bare case true.
+        qputenv("PATH", dir.path().toUtf8());
         Store bare(pathsIn(dir), sys.exec());
         QCOMPARE(bare.list("system").toMap().value("repoSync").toBool(), false);
+        qputenv("PATH", path);
 
         // The launch opens a terminal running `hexciri repo-sync`: a fake
         // terminal launcher records what it was asked to run.
