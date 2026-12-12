@@ -1271,7 +1271,6 @@ private slots:
         Paths p = pathsIn(dir);
         p.data = dir.path() + "/data";
         sys.answer("pacman -Qqe", "base\nlinux\nnvidia-open-dkms\nripgrep\nslack-desktop\nchromium\nzoom\n");
-        sys.answer("hexciri-pkg-defaults", "chromium\n");
         sys.answer("pacman -Qqm", "zoom\n");
         Store store(p, sys.exec());
         writeText(p.config + "/hexciri/shell.json", R"({"bar":{"position":"bottom"},"idle":{"lock":300},"dock":{"pinned":["a"]}})");
@@ -1292,7 +1291,7 @@ private slots:
         QCOMPARE(shell.value("bar").toObject().value("position").toString(), QString("bottom"));
         QVERIFY(!shell.contains("idle"));
         QVERIFY(readText(out + "/desktop/menu.jsonc").contains("\"setup\""));
-        QCOMPARE(readText(out + "/apps/pacman.txt"), QString("ripgrep\nslack-desktop\n"));
+        QCOMPARE(readText(out + "/apps/pacman.txt"), QString("chromium\nripgrep\nslack-desktop\n"));
         QCOMPARE(readText(out + "/apps/aur.txt"), QString("zoom\n"));
         QCOMPARE(readText(out + "/apps/mise.txt"), QString("node@22\nnpm:x@latest\n"));
         // Hyprland's files travel, but not the displays, what Settings
@@ -1614,7 +1613,7 @@ private slots:
         FakeSystem sys;
         sys.answer("systemctl is-enabled sshd", "enabled");
         sys.answers.insert("hexciri-pkg-present fprintd", ProcResult{true, 1, {}, {}});
-        sys.answers.insert("hexciri-sudo-docker --configured", ProcResult{true, 1, {}, {}});
+        sys.answer("getent group docker", QByteArray("docker:x:984:") + qEnvironmentVariable("USER").toUtf8() + "\n");
         sys.answers.insert("hexciri-sudo-passwordless --active", ProcResult{true, 1, {}, {}});
         sys.answer("hexciri-boot-direct --number", "0003");
         Store store(pathsIn(dir), sys.exec());

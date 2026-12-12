@@ -158,11 +158,13 @@ static const QList<QStringList> &fontCatalog() {
 
 QVariant Store::listSystem(const QString &name) {
     if (name == "security") {
-        // hexciri-sudo-docker --configured fails once the account is in the
-        // docker group. A session keeps the groups it started with, so this
-        // one (and Settings) can differ from the account until a restart;
-        // `id -Gn` with no user names the groups of this process.
-        const bool dockerSudoless = !run("hexciri-sudo-docker", {"--configured"}).ok();
+        // Docker is not preinstalled on Hexciri. Read the account's
+        // configured group membership from getent, not this session's
+        // groups: a session keeps the groups it started with, so Settings
+        // can differ from the account until a restart.
+        const QString dockerMembers = output("getent", {"group", "docker"});
+        const bool dockerSudoless = dockerMembers.split(':').value(3).split(',')
+            .contains(qEnvironmentVariable("USER"));
         const bool sessionHasDocker = output("id", {"-Gn"}).split(' ', Qt::SkipEmptyParts).contains("docker");
         return QVariantMap{
             {"sshd", output("systemctl", {"is-enabled", "sshd"}) == "enabled"},
