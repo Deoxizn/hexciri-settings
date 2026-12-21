@@ -333,31 +333,6 @@ void Store::buildHexciri() {
     folder("general.screenshotDir", "Screenshots folder", "HEXCIRI_SCREENSHOT_DIR");
     folder("general.screenrecordDir", "Screen recordings folder", "HEXCIRI_SCREENRECORD_DIR");
 
-    // ---- Hexciri's default mise tools -----------------------------------------------
-    // A user opts out by having mise skip Hexciri's tools file, which
-    // hexciri-mise-default-tools lists in ~/.config/mise/miserc.toml. Nothing
-    // to show without that file.
-    {
-        Setting s;
-        s.id = "software.miseDefaultTools";
-        s.pane = "software";
-        s.type = "bool";
-        s.label = "Hexciri's default mise tools";
-        s.read = [this] {
-            QString tools = qEnvironmentVariable("HEXCIRI_MISE_CONFIG_PATH");
-            if (tools.isEmpty()) tools = "/etc/mise/conf.d/hexciri-tools.toml";
-            if (!QFileInfo::exists(tools)) return QVariant();
-            const QStringList lines = fileText(m_paths.config + "/mise/miserc.toml").split('\n');
-            const bool optedOut = std::any_of(lines.begin(), lines.end(), [&](const QString &l) {
-                return !l.trimmed().startsWith('#') && l.contains(tools);
-            });
-            return QVariant(!optedOut);
-        };
-        s.write = [this](const QVariant &v) {
-            return runOk("hexciri-mise-default-tools", {v.toBool() ? "enable" : "disable"}, 60000);
-        };
-        add(s);
-    }
 }
 
 // A variable the next session starts with, in uwsm's env.d, which every

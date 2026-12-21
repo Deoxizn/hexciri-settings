@@ -408,26 +408,6 @@ private slots:
         QVERIFY(!QFile::exists(file));
     }
 
-    void miseToolsFollowOmarchysOptOut() {
-        QTemporaryDir dir;
-        FakeSystem sys;
-        Store store(pathsIn(dir), sys.exec());
-        const QString tools = dir.path() + "/hexciri-tools.toml";
-        qputenv("HEXCIRI_MISE_CONFIG_PATH", tools.toUtf8());
-        // Without Hexciri's tools file there's nothing to turn off.
-        QVERIFY(!store.read("software.miseDefaultTools").isValid());
-        writeText(tools, "[tools]\nnode = \"lts\"\n");
-        QCOMPARE(store.read("software.miseDefaultTools"), QVariant(true));
-        const QString miserc = dir.path() + "/config/mise/miserc.toml";
-        writeText(miserc, ("# ignored_config_paths = [\"" + tools + "\"]\n").toUtf8());
-        QCOMPARE(store.read("software.miseDefaultTools"), QVariant(true));
-        writeText(miserc, ("ignored_config_paths = [\"" + tools + "\"]\n").toUtf8());
-        QCOMPARE(store.read("software.miseDefaultTools"), QVariant(false));
-        QCOMPARE(store.write("software.miseDefaultTools", true), QString());
-        QVERIFY(sys.calls.contains("hexciri-mise-default-tools enable"));
-        qunsetenv("HEXCIRI_MISE_CONFIG_PATH");
-    }
-
     void keyboardModelsAndVariantsComeFromXkb() {
         if (!QFile::exists("/usr/share/X11/xkb/rules/base.lst"))
             QSKIP("xkb's rules aren't installed");
@@ -2443,10 +2423,6 @@ private slots:
         QVERIFY(ids.contains("lock.lockAfter"));
         QVERIFY(ids.contains("bar.batteryPercentage"));
         QVERIFY(lists.contains("bar"));
-
-        ids.clear();
-        StateWatcher::resolve(rules, {"software.miseDefaultTools"}, p.config + "/mise/miserc.toml", ids, lists);
-        QCOMPARE(ids, QStringList{"software.miseDefaultTools"});
 
         // Something else beside a watched file is nothing.
         ids.clear();

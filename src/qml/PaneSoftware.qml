@@ -253,13 +253,6 @@ SettingsPage {
             model: page.items.filter(i => i.category === "tools")
             delegate: AppRow { required property var modelData; item: modelData }
         }
-        ToggleRow {
-            id: miseRow
-            visible: miseRow.value === true || miseRow.value === false
-            setting: "software.miseDefaultTools"
-            label: qsTr("Hexciri's default mise tools")
-            sublabel: qsTr("Coding agents, gh, Node and uv, each installed the first time you run it. Tools you set up with mise yourself stay either way.")
-        }
     }
 
     SettingsGroup {
@@ -438,7 +431,7 @@ SettingsPage {
             Layout.fillWidth: true
             text: removeDialog.item.appimage ? qsTr("It goes to the trash and leaves the app launcher.")
                   : removeDialog.item.category === "agent"
-                  ? (removeDialog.drop ? qsTr("A terminal opens to remove it from mise, where Hexciri installed it.")
+                  ? (removeDialog.drop ? qsTr("A terminal opens to remove it the way Hexciri's menu does, and may ask for your password.")
                                        : qsTr("It comes with its desktop app: a terminal opens to remove the app, and may ask for your password."))
                   : removeDialog.drop
                   ? qsTr("A terminal opens to remove the %1 package, and asks for your password.").arg(removeDialog.item.package || "")
