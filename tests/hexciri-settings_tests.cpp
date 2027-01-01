@@ -2889,6 +2889,18 @@ private slots:
         QVERIFY(mainQml.contains("about.kernel"));
         QVERIFY(mainQml.contains("about.branch"));
         QVERIFY(mainQml.contains("return host"));
+        QVERIFY(mainQml.contains("diameter: ui.s(72)"));
+        QVERIFY(mainQml.contains("font.pixelSize: ui.title"));
+        QVERIFY(mainQml.contains("font.weight: Font.Bold"));
+        for (const char *title : {"qsTr(\"Network\")", "qsTr(\"System\")", "qsTr(\"Appearance\")",
+                                  "qsTr(\"Desktop\")", "qsTr(\"Hardware\")", "qsTr(\"Security\")"})
+            QVERIFY2(mainQml.contains(title), title);
+        QVERIFY(mainQml.contains("copy.section = win.groupTitles[entry.group]"));
+        QVERIFY(mainQml.contains("section.property: \"section\""));
+        QVERIFY(mainQml.contains("section.delegate: Item"));
+        QVERIFY(mainQml.contains("font.capitalization: Font.AllUppercase"));
+        QVERIFY(mainQml.contains("font.letterSpacing: 0.8"));
+        QVERIFY(!mainQml.contains("item.gap"));
         QVERIFY(!mainQml.contains("omarchy", Qt::CaseInsensitive));
         QVERIFY(!readText(QStringLiteral(SRCDIR) + "/../src/qml/UserAvatar.qml").contains("omarchy", Qt::CaseInsensitive));
         QVERIFY(readText(QStringLiteral(SRCDIR) + "/../src/resources.qrc").contains("qml/UserAvatar.qml"));

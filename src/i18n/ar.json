@@ -1681,5 +1681,7 @@
   "vpn wireguard openvpn private network tunnel": "vpn wireguard openvpn شبكة خاصة نفق",
   "web apps websites sites": "تطبيقات الويب مواقع الويب مواقع",
   "window rules floating workspace size app": "قواعد النوافذ عائمة مساحة العمل الحجم تطبيق",
-  "~/.config/tmux": "~/.config/tmux"
+  "~/.config/tmux": "~/.config/tmux",
+  "Network": "Network",
+  "Hardware": "Hardware"
 }

@@ -61,8 +61,14 @@ ApplicationWindow {
 
     readonly property var caps: backend.lists.capabilities || ({})
 
+    // Sidebar section headings, in the same order as the pane groups below.
+    readonly property var groupTitles: [
+        qsTr("Network"), qsTr("System"), qsTr("Appearance"),
+        qsTr("Desktop"), qsTr("Hardware"), qsTr("Security")
+    ]
+
     // The sidebar, by purpose: network, system, personalization, desktop,
-    // devices, then privacy & security. A hairline separates each group.
+    // devices, then privacy & security. Headings separate the groups.
     readonly property var panes: [
         { id: "wifi", group: 0, title: qsTr("Wi-Fi"), glyph: "\u{F05A9}", show: caps.wifi !== false,
           keywords: qsTr("network internet wireless password") },
@@ -205,7 +211,12 @@ ApplicationWindow {
                 out.push(p)
             for (const x of subs.concat(items)) out.push(x)
         }
-        return out
+        return out.map(function(entry) {
+            const copy = {}
+            for (const key in entry) copy[key] = entry[key]
+            copy.section = win.groupTitles[entry.group] || ""
+            return copy
+        })
     }
     // Opens a pane, or a page inside one, from the sidebar.
     function open(entry) {
@@ -435,8 +446,8 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillHeight: true
                 // Narrower in a narrow window, so the page keeps its room;
-                // wide enough for the identity header's host/branch/kernel line.
-                Layout.preferredWidth: Math.round(Math.min(ui.s(320), Math.max(ui.s(180), win.width * 0.34)))
+                // wide enough for the larger avatar and identity line.
+                Layout.preferredWidth: Math.round(Math.min(ui.s(340), Math.max(ui.s(190), win.width * 0.34)))
                 color: ui.bg
 
                 ColumnLayout {
@@ -461,7 +472,7 @@ ApplicationWindow {
                             return host
                         }
                         Layout.fillWidth: true
-                        implicitHeight: ui.s(50)
+                        implicitHeight: ui.s(84)
                         radius: theme.radius
                         color: (win.pane === "general" && win.sub === "GeneralAbout")
                                ? ui.selectedFill
@@ -476,7 +487,8 @@ ApplicationWindow {
                             anchors.rightMargin: ui.s(4)
                             spacing: ui.s(8)
                             UserAvatar {
-                                diameter: ui.s(36)
+                                diameter: ui.s(72)
+                                Layout.alignment: Qt.AlignVCenter
                                 displayName: identityHeader.displayName
                                 hasAvatar: identityHeader.about.hasUserAvatar === true
                                 avatarUrl: identityHeader.about.hasUserAvatar === true && identityHeader.about.userName
@@ -485,14 +497,15 @@ ApplicationWindow {
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: ui.s(1)
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: ui.s(2)
                                 Text {
                                     Layout.fillWidth: true
                                     text: identityHeader.displayName
                                     color: ui.fg
                                     font.family: ui.font
-                                    font.pixelSize: ui.body
-                                    font.weight: Font.DemiBold
+                                    font.pixelSize: ui.title
+                                    font.weight: Font.Bold
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText
                                 }
@@ -553,6 +566,30 @@ ApplicationWindow {
                         clip: true
                         focus: true
                         model: win.visiblePanes
+                        section.property: "section"
+                        section.criteria: ViewSection.FullString
+                        section.delegate: Item {
+                            id: sectionHeader
+                            required property string section
+                            visible: section.length > 0
+                            width: ListView.view.width - (sidebar.contentHeight > sidebar.height ? ui.s(12) : 0)
+                            height: visible ? ui.s(27) : 0
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: ui.s(10)
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: ui.s(3)
+                                text: sectionHeader.section
+                                color: ui.muted
+                                font.family: ui.font
+                                font.pixelSize: Math.max(9, ui.caption - 1)
+                                font.weight: Font.DemiBold
+                                font.capitalization: Font.AllUppercase
+                                font.letterSpacing: 0.8
+                                textFormat: Text.PlainText
+                            }
+                        }
                         currentIndex: {
                             const atSub = win.visiblePanes.findIndex(p => !!p.page && p.id === win.pane && p.page === win.sub)
                             return atSub >= 0 ? atSub : win.visiblePanes.findIndex(p => !win.isNested(p) && p.id === win.pane)
@@ -590,20 +627,9 @@ ApplicationWindow {
                             readonly property bool selected: index === sidebar.currentIndex
                             // A page or app inside the pane above, found by search.
                             readonly property bool nested: win.isNested(modelData)
-                            // A hairline between groups, as in the shell's menus.
-                            readonly property bool gap: index > 0 && win.visiblePanes[index - 1].group !== modelData.group
                             // Clear of the scroll bar when the list has one.
                             width: ListView.view.width - (sidebar.contentHeight > sidebar.height ? ui.s(12) : 0)
-                            height: ui.s(30) + (gap ? ui.s(9) : 0)
-
-                            Rectangle {
-                                visible: item.gap
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                y: ui.s(4)
-                                height: 1
-                                color: ui.separator
-                            }
+                            height: ui.s(30)
                             Rectangle {
                                 anchors.left: parent.left
                                 anchors.right: parent.right

@@ -1496,5 +1496,7 @@
   "vpn wireguard openvpn private network tunnel": "vpn wireguard openvpn 사설 네트워크 터널",
   "web apps websites sites": "웹 앱 웹사이트 사이트",
   "window rules floating workspace size app": "창 규칙 플로팅 워크스페이스 크기 앱",
-  "~/.config/tmux": "~/.config/tmux"
+  "~/.config/tmux": "~/.config/tmux",
+  "Network": "Network",
+  "Hardware": "Hardware"
 }
