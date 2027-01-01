@@ -2851,8 +2851,27 @@ private slots:
         const QVariantMap noFace = store.list("about").toMap();
         QVERIFY(!noFace.value("userName").toString().isEmpty());
         QVERIFY(!noFace.value("userFullName").toString().isEmpty());
+        QVERIFY(!noFace.value("hostname").toString().isEmpty());
+        QVERIFY(!noFace.value("kernel").toString().isEmpty());
+        QCOMPARE(noFace.value("branch").toString(), QString("nyx"));
+        QCOMPARE(noFace.value("shortSha").toString(), QString());
         QCOMPARE(noFace.value("hasUserAvatar").toBool(), false);
         QCOMPARE(noFace.value("userAvatarPath").toString(), QString());
+
+        // The nyx revision comes from the existing About/store version
+        // providers, whether printed as a bare short SHA, a dev build, or
+        // a tag+SHA describe string.
+        sys.answer("hexciri-version", "dev (0aafbae)\n");
+        sys.answer("hexciri-version-branch", "nyx\n");
+        const QVariantMap devAbout = store.list("about").toMap();
+        QCOMPARE(devAbout.value("branch").toString(), QString("nyx"));
+        QCOMPARE(devAbout.value("shortSha").toString(), QString("0aafbae"));
+        sys.answer("hexciri-version", "v1.4+11f6d84-dirty\n");
+        QCOMPARE(store.list("about").toMap().value("shortSha").toString(), QString("11f6d84"));
+        sys.answer("hexciri-version", "0aafbae\n");
+        sys.answer("hexciri-version-branch", "detached@abcdef0\n");
+        QCOMPARE(store.list("about").toMap().value("shortSha").toString(), QString("0aafbae"));
+        QCOMPARE(store.list("about").toMap().value("branch").toString(), QString("nyx"));
 
         const QString facePath = pathsIn(dir).home + "/.face";
         QDir().mkpath(pathsIn(dir).home);
@@ -2866,6 +2885,12 @@ private slots:
         QVERIFY(mainQml.contains("UserAvatar {"));
         QVERIFY(mainQml.contains("image://avatar/"));
         QVERIFY(mainQml.contains("backend.load(\"about\")"));
+        QVERIFY(mainQml.contains("about.shortSha"));
+        QVERIFY(mainQml.contains("about.kernel"));
+        QVERIFY(mainQml.contains("about.branch"));
+        QVERIFY(mainQml.contains("return host"));
+        QVERIFY(!mainQml.contains("omarchy", Qt::CaseInsensitive));
+        QVERIFY(!readText(QStringLiteral(SRCDIR) + "/../src/qml/UserAvatar.qml").contains("omarchy", Qt::CaseInsensitive));
         QVERIFY(readText(QStringLiteral(SRCDIR) + "/../src/resources.qrc").contains("qml/UserAvatar.qml"));
     }
 };

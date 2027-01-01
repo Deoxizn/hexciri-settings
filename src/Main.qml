@@ -358,7 +358,7 @@ ApplicationWindow {
         return item && (item instanceof TextInput || item instanceof TextEdit) && !item.readOnly
     }
 
-    // Ported from thegoodkhiid/omarchy-settings (4ea9793), MIT License,
+    // Ported from thegoodkhiid settings (4ea9793), MIT License,
     // Copyright (c) 2026 TumiAndrew.
     function isTypeToSearchKey(event) {
         if (win.typing() || win.helpVisible)
@@ -434,8 +434,9 @@ ApplicationWindow {
             // ---- Sidebar ------------------------------------------------------
             Rectangle {
                 Layout.fillHeight: true
-                // Narrower in a narrow window, so the page keeps its room.
-                Layout.preferredWidth: Math.round(Math.min(ui.s(220), Math.max(ui.s(150), win.width * 0.28)))
+                // Narrower in a narrow window, so the page keeps its room;
+                // wide enough for the identity header's host/branch/kernel line.
+                Layout.preferredWidth: Math.round(Math.min(ui.s(320), Math.max(ui.s(180), win.width * 0.34)))
                 color: ui.bg
 
                 ColumnLayout {
@@ -444,7 +445,7 @@ ApplicationWindow {
                     anchors.topMargin: ui.s(14)
                     spacing: ui.s(10)
 
-                    // Sidebar identity header (ported from thegoodkhiid/omarchy-settings
+                    // Sidebar identity header (ported from thegoodkhiid settings
                     // 4ea9793, MIT License, Copyright (c) 2026 TumiAndrew).
                     Rectangle {
                         id: identityHeader
@@ -452,9 +453,12 @@ ApplicationWindow {
                         readonly property string displayName: about.userFullName || about.userName || ""
                         readonly property string subtitle: {
                             const host = about.hostname || ""
-                            const ver = about.hexciri || ""
-                            if (host && ver) return host + " \u2022 Hexciri " + ver
-                            return host || (ver ? "Hexciri " + ver : "")
+                            const branch = about.branch || "nyx"
+                            const sha = about.shortSha || ""
+                            const kernel = about.kernel || ""
+                            if (host && sha && kernel)
+                                return host + " \u2022 " + branch + " " + sha + " \u2022 " + kernel
+                            return host
                         }
                         Layout.fillWidth: true
                         implicitHeight: ui.s(50)
@@ -468,9 +472,9 @@ ApplicationWindow {
                         Accessible.name: displayName || subtitle
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: ui.s(6)
-                            anchors.rightMargin: ui.s(6)
-                            spacing: ui.s(10)
+                            anchors.leftMargin: ui.s(4)
+                            anchors.rightMargin: ui.s(4)
+                            spacing: ui.s(8)
                             UserAvatar {
                                 diameter: ui.s(36)
                                 displayName: identityHeader.displayName
@@ -498,7 +502,7 @@ ApplicationWindow {
                                     text: identityHeader.subtitle
                                     color: ui.muted
                                     font.family: ui.font
-                                    font.pixelSize: ui.small
+                                    font.pixelSize: ui.caption
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText
                                 }

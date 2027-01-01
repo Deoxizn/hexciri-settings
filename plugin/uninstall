@@ -1,6 +1,6 @@
 #!/bin/bash
 # Removes the Settings that the plugin installed: the binary, its launcher
-# entry and icon, its entry in the Omarchy menu, and its theme hook. Your
+# entry and icon, its entry in the Hexciri menu, and its theme hook. Your
 # settings stay as they are; Settings only ever changed your own config
 # files. A copy of this script is kept at ~/.local/share/hexciri-settings/uninstall
 # so it still works after `hexciri plugin remove pizza.dirty.settings`.
@@ -36,7 +36,7 @@ CACHE=$(xdg "${XDG_CACHE_HOME:-}" "$TARGET_HOME/.cache")
 
 BIN="$TARGET_HOME/.local/bin/hexciri-settings"
 
-# Take Settings and its search entries out of the Omarchy menu while the
+# Take Settings and its search entries out of the Hexciri menu while the
 # binary is there to do it.
 [[ -x $BIN ]] && HOME="$TARGET_HOME" QT_QPA_PLATFORM=offscreen "$BIN" set integration.menuPlace off >/dev/null 2>&1 || true
 [[ -x $BIN ]] && HOME="$TARGET_HOME" QT_QPA_PLATFORM=offscreen "$BIN" act menu.searchEntries '[]' >/dev/null 2>&1 || true

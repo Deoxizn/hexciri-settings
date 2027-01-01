@@ -500,7 +500,7 @@ QString Store::writeSyncSnapshot(const QString &dir, const QStringList &skip, co
 
         QStringList excluded = catalogPackages;
         // Hexciri has no package-default list: no update channels, no own
-        // repo, no Omarchy package-list composition.
+        // repo, no legacy package-list composition.
         excluded << packageNames(readText(m_paths.hexciri + "/install/hexciri-other.packages"));
         excluded << packageNames(output("pactree", {"-u", "hexciri"}, 15000));
         const QStringList chosen = syncPackages(output("pacman", {"-Qqe"}, 15000).split('\n'), excluded);

@@ -1184,7 +1184,30 @@ QVariant Store::list(const QString &name) {
             userFullName = userName;
         const QString facePath = m_paths.home + "/.face";
         const bool hasAvatar = !m_paths.home.isEmpty() && QFileInfo(facePath).isFile();
-        return entry({{"hexciri", output("hexciri-version", {})}, {"channel", QString()},
+        const QString version = output("hexciri-version", {});
+        const QString branchOutput = output("hexciri-version-branch", {});
+        static const QRegularExpression revision(R"((?:^|[^0-9a-f])([0-9a-f]{7,40})(?![0-9a-f]))");
+        auto shortRevision = [&](const QString &text) {
+            const auto match = revision.match(text);
+            return match.hasMatch() ? match.captured(1).left(7) : QString();
+        };
+        QString shortSha = shortRevision(version);
+        if (shortSha.isEmpty())
+            shortSha = shortRevision(branchOutput);
+        if (shortSha.isEmpty()) {
+            QString checkout = qEnvironmentVariable("HEXCIRI_NYX_CHECKOUT");
+            if (checkout.isEmpty())
+                checkout = m_paths.home + "/.local/opt/hexciri-nyx";
+            const QString checker = checkout + "/bin/hexciri-version";
+            if (QFileInfo(checker).isFile())
+                shortSha = shortRevision(output(checker, {}));
+        }
+        const QString branchRaw = branchOutput.trimmed();
+        QString branch = branchRaw.startsWith("detached@") ? QString() : branchRaw;
+        static const QRegularExpression safeBranch("^[A-Za-z0-9._-]+$");
+        if (branch.isEmpty() || !safeBranch.match(branch).hasMatch())
+            branch = QStringLiteral("nyx");
+        return entry({{"hexciri", version}, {"branch", branch}, {"shortSha", shortSha}, {"channel", QString()},
                       {"hostname", QSysInfo::machineHostName()}, {"kernel", QSysInfo::kernelVersion()},
                       {"os", QSysInfo::prettyProductName()}, {"model", (vendor + " " + product).simplified()},
                       {"cpu", cpu}, {"gpu", gpus.join(", ")}, {"memoryGb", memoryGb},
@@ -1901,7 +1924,7 @@ QString Store::act(const QString &action, const QVariantList &args) {
     return actMore(action, args);
 }
 
-// Helpers ported from thegoodkhiid/omarchy-settings (4ea9793), MIT License,
+// Helpers ported from thegoodkhiid settings (4ea9793), MIT License,
 // Copyright (c) 2026 TumiAndrew.
 
 QVariantMap Store::parseWifiShowPassword(const QString &output) {

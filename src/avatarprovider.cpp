@@ -1,4 +1,4 @@
-// Ported from thegoodkhiid/omarchy-settings (4ea9793), MIT License,
+// Ported from thegoodkhiid settings (4ea9793), MIT License,
 // Copyright (c) 2026 TumiAndrew.
 
 #include "avatarprovider.h"
