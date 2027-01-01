@@ -12,6 +12,7 @@
 
 #include "store.h"
 
+class AvatarImageProvider;
 class QrImageProvider;
 class StateWatcher;
 
@@ -42,6 +43,7 @@ public:
     QVariantMap wifiShare() const { return m_wifiShare; }
     QVariantList index() const;
 
+    void setAvatarProvider(AvatarImageProvider *provider) { m_avatarProvider = provider; }
     void setQrProvider(QrImageProvider *provider) { m_qrProvider = provider; }
     Q_INVOKABLE void copyText(const QString &text) const;
     Q_INVOKABLE QString formatSystemInfo(const QVariantMap &about) const;
@@ -120,6 +122,7 @@ private:
     // run once more when the first finishes so a change between is not lost.
     QSet<QString> m_reading, m_readAgain, m_loadAgain;
     StateWatcher *m_watcher = nullptr;
+    AvatarImageProvider *m_avatarProvider = nullptr;
     QrImageProvider *m_qrProvider = nullptr;
     QVariantMap m_wifiShare;
     int m_wifiShareRev = 0;

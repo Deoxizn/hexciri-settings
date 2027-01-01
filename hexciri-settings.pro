@@ -6,6 +6,7 @@ TARGET = hexciri-settings
 TEMPLATE = app
 
 HEADERS += \
+    src/avatarprovider.h \
     src/backend.h \
     src/cli.h \
     src/hyprconf.h \
@@ -22,6 +23,7 @@ HEADERS += \
 
 SOURCES += \
     src/main.cpp \
+    src/avatarprovider.cpp \
     src/backend.cpp \
     src/appimages.cpp \
     src/cli.cpp \

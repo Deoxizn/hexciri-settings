@@ -346,6 +346,7 @@ ApplicationWindow {
         backend.load("capabilities")
         backend.load("menuSearch")
         backend.load("extraPanes")
+        backend.load("about")
         // Where the window opens isn't somewhere to go back to.
         openTarget(initialPane, false)
     }
@@ -442,6 +443,68 @@ ApplicationWindow {
                     anchors.margins: ui.s(12)
                     anchors.topMargin: ui.s(14)
                     spacing: ui.s(10)
+
+                    // Sidebar identity header (ported from thegoodkhiid/omarchy-settings
+                    // 4ea9793, MIT License, Copyright (c) 2026 TumiAndrew).
+                    Rectangle {
+                        id: identityHeader
+                        readonly property var about: backend.lists.about || ({})
+                        readonly property string displayName: about.userFullName || about.userName || ""
+                        readonly property string subtitle: {
+                            const host = about.hostname || ""
+                            const ver = about.hexciri || ""
+                            if (host && ver) return host + " \u2022 Hexciri " + ver
+                            return host || (ver ? "Hexciri " + ver : "")
+                        }
+                        Layout.fillWidth: true
+                        implicitHeight: ui.s(50)
+                        radius: theme.radius
+                        color: (win.pane === "general" && win.sub === "GeneralAbout")
+                               ? ui.selectedFill
+                               : (identityHover.hovered ? ui.alpha(ui.fg, 0.05) : "transparent")
+                        HoverHandler { id: identityHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: win.openTarget("general/about", true) }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: displayName || subtitle
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: ui.s(6)
+                            anchors.rightMargin: ui.s(6)
+                            spacing: ui.s(10)
+                            UserAvatar {
+                                diameter: ui.s(36)
+                                displayName: identityHeader.displayName
+                                hasAvatar: identityHeader.about.hasUserAvatar === true
+                                avatarUrl: identityHeader.about.hasUserAvatar === true && identityHeader.about.userName
+                                           ? "image://avatar/" + encodeURIComponent(identityHeader.about.userName)
+                                           : ""
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: ui.s(1)
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: identityHeader.displayName
+                                    color: ui.fg
+                                    font.family: ui.font
+                                    font.pixelSize: ui.body
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    visible: identityHeader.subtitle.length > 0
+                                    text: identityHeader.subtitle
+                                    color: ui.muted
+                                    font.family: ui.font
+                                    font.pixelSize: ui.small
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                }
+                            }
+                        }
+                    }
 
                     Item {
                         Layout.fillWidth: true

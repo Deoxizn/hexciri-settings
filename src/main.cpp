@@ -21,6 +21,7 @@
 
 #include "version.h"
 #include "backend.h"
+#include "avatarprovider.h"
 #include "cli.h"
 #include "qrprovider.h"
 #include "sidebuttons.h"
@@ -139,6 +140,9 @@ int main(int argc, char *argv[]) {
     backend.watch();
 
     QQmlApplicationEngine engine;
+    auto *avatarProvider = new AvatarImageProvider();
+    engine.addImageProvider("avatar", avatarProvider);
+    backend.setAvatarProvider(avatarProvider);
     auto *qrProvider = new QrImageProvider();
     engine.addImageProvider("qr", qrProvider);
     backend.setQrProvider(qrProvider);

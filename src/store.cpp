@@ -5,6 +5,8 @@
 #include <QColor>
 #include <QDateTime>
 #include <cmath>
+#include <pwd.h>
+#include <unistd.h>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -1170,12 +1172,25 @@ QVariant Store::list(const QString &name) {
         const QString vendor = readFile("/sys/class/dmi/id/sys_vendor").trimmed();
         const QString product = readFile("/sys/class/dmi/id/product_name").trimmed();
         const double uptime = readFile("/proc/uptime").section(' ', 0, 0).toDouble();
+        QString userName = qEnvironmentVariable("USER");
+        QString userFullName;
+        if (const struct passwd *pw = ::getpwuid(::getuid())) {
+            if (pw->pw_name && *pw->pw_name)
+                userName = QString::fromLocal8Bit(pw->pw_name);
+            if (pw->pw_gecos && *pw->pw_gecos)
+                userFullName = QString::fromLocal8Bit(pw->pw_gecos).section(',', 0, 0).trimmed();
+        }
+        if (userFullName.isEmpty())
+            userFullName = userName;
+        const QString facePath = m_paths.home + "/.face";
+        const bool hasAvatar = !m_paths.home.isEmpty() && QFileInfo(facePath).isFile();
         return entry({{"hexciri", output("hexciri-version", {})}, {"channel", QString()},
                       {"hostname", QSysInfo::machineHostName()}, {"kernel", QSysInfo::kernelVersion()},
                       {"os", QSysInfo::prettyProductName()}, {"model", (vendor + " " + product).simplified()},
                       {"cpu", cpu}, {"gpu", gpus.join(", ")}, {"memoryGb", memoryGb},
                       {"diskTotal", double(root.bytesTotal())}, {"diskFree", double(root.bytesAvailable())},
-                      {"uptimeSeconds", uptime}});
+                      {"uptimeSeconds", uptime}, {"userName", userName}, {"userFullName", userFullName},
+                      {"hasUserAvatar", hasAvatar}, {"userAvatarPath", hasAvatar ? facePath : QString()}});
     }
     if (name == "battery") {
         const QString dir = systemBatteryDir();

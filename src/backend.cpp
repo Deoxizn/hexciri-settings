@@ -1,5 +1,6 @@
 #include "backend.h"
 
+#include "avatarprovider.h"
 #include "monitorlayout.h"
 #include "qrprovider.h"
 #include "statewatcher.h"
@@ -243,6 +244,12 @@ void Backend::load(const QString &list) {
                 return;
             // The same data again changes nothing, so the rows showing it
             // keep their focus, open menus, and place.
+            if (list == "about" && self->m_avatarProvider) {
+                const QVariantMap about = data.toMap();
+                const QString user = about.value("userName").toString();
+                if (!user.isEmpty())
+                    self->m_avatarProvider->setAvatarPath(user, about.value("userAvatarPath").toString());
+            }
             if (!self->m_lists.contains(list) || self->m_lists.value(list) != data) {
                 self->m_lists.insert(list, data);
                 emit self->listsChanged();

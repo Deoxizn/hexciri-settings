@@ -64,6 +64,7 @@
         <file alias="qml/SliderRow.qml">qml/SliderRow.qml</file>
         <file alias="qml/Spinner.qml">qml/Spinner.qml</file>
         <file alias="qml/ToggleRow.qml">qml/ToggleRow.qml</file>
+        <file alias="qml/UserAvatar.qml">qml/UserAvatar.qml</file>
         <file alias="i18n/ar.json">i18n/ar.json</file>
         <file alias="i18n/de.json">i18n/de.json</file>
         <file alias="i18n/en.json">i18n/en.json</file>

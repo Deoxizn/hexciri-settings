@@ -15,6 +15,7 @@
 
 #include <sys/stat.h>
 
+#include "avatarprovider.h"
 #include "backend.h"
 #include "hyprconf.h"
 #include "monitorlayout.h"
@@ -2831,6 +2832,41 @@ private slots:
         QVERIFY(mainQml.contains("Keys.onPressed:"));
         QVERIFY(mainQml.contains("sequence: \"?\"; context: Qt.ApplicationShortcut; enabled: !win.typing()"));
         QVERIFY(mainQml.contains("sequences: [StandardKey.Find, \"/\"]; context: Qt.ApplicationShortcut; enabled: !win.typing()"));
+    }
+
+    void sidebarIdentityHeaderAndCircularAvatar() {
+        QVERIFY(AvatarImageProvider::renderCircularAvatar({}, 64).isNull());
+        QImage src(100, 60, QImage::Format_RGB32);
+        src.fill(QColor("#3366cc"));
+        const QImage circ = AvatarImageProvider::renderCircularAvatar(src, 64);
+        QVERIFY(!circ.isNull());
+        QCOMPARE(circ.size(), QSize(64, 64));
+        QCOMPARE(circ.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(circ.pixelColor(32, 32), QColor("#3366cc"));
+
+        QTemporaryDir dir;
+        FakeSystem sys;
+        sys.answers["hexciri-version"] = {true, 0, "2.0.0\n", {}};
+        Store store(pathsIn(dir), sys.exec());
+        const QVariantMap noFace = store.list("about").toMap();
+        QVERIFY(!noFace.value("userName").toString().isEmpty());
+        QVERIFY(!noFace.value("userFullName").toString().isEmpty());
+        QCOMPARE(noFace.value("hasUserAvatar").toBool(), false);
+        QCOMPARE(noFace.value("userAvatarPath").toString(), QString());
+
+        const QString facePath = pathsIn(dir).home + "/.face";
+        QDir().mkpath(pathsIn(dir).home);
+        QVERIFY(src.save(facePath, "PNG"));
+        const QVariantMap withFace = store.list("about").toMap();
+        QCOMPARE(withFace.value("hasUserAvatar").toBool(), true);
+        QCOMPARE(withFace.value("userAvatarPath").toString(), facePath);
+
+        const QString mainQml = readText(QStringLiteral(SRCDIR) + "/../src/Main.qml");
+        QVERIFY(mainQml.contains("id: identityHeader"));
+        QVERIFY(mainQml.contains("UserAvatar {"));
+        QVERIFY(mainQml.contains("image://avatar/"));
+        QVERIFY(mainQml.contains("backend.load(\"about\")"));
+        QVERIFY(readText(QStringLiteral(SRCDIR) + "/../src/resources.qrc").contains("qml/UserAvatar.qml"));
     }
 };
 
