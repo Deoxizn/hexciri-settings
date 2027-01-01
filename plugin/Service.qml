@@ -57,7 +57,7 @@ Item {
 
   Process {
     id: statusProbe
-    command: [root.installer, "--status"]
+    command: ["bash", root.installer, "--status"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
@@ -73,7 +73,7 @@ Item {
 
   Process {
     id: build
-    command: [root.installer, "--quiet"]
+    command: ["bash", root.installer, "--quiet"]
     stderr: StdioCollector { id: buildErrors; waitForEnd: true }
     // Said once the build really starts: a run that finds Settings already
     // current, or another install under way, stays quiet.
@@ -112,7 +112,7 @@ Item {
       onStreamFinished: {
         if (text.trim() === "install") {
           terminal.command = ["hexciri-launch-floating-terminal-with-presentation",
-                              "'" + root.installer.replace(/'/g, "'\\''") + "'"]
+                              "'bash " + root.installer.replace(/'/g, "'\\''") + "'"]
           terminal.running = true
         }
       }

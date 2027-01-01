@@ -160,9 +160,11 @@ try_prebuilt() {
   [[ -n $expected_ver && $expected_ver != null ]] || return 1
   tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/hexciri-settings-prebuilt.XXXXXX") || return 1
   echo "Downloading prebuilt Settings for $tag…"
-  if ! curl -fsSL --max-time 120 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz" -o "$tmp_dir/hexciri-settings-x86_64.tar.gz" 2>"$tmp_dir/curl.log" \
-    || ! curl -fsSL --max-time 120 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz.sha256" -o "$tmp_dir/hexciri-settings-x86_64.tar.gz.sha256" 2>>"$tmp_dir/curl.log"; then
-    echo "Prebuilt Settings not available ($tag: no release published yet or no network), building from source instead." >&2
+  if ! curl -fsSL --retry 2 --retry-delay 2 --max-time 120 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz" -o "$tmp_dir/hexciri-settings-x86_64.tar.gz" 2>"$tmp_dir/curl.log" \
+    || ! curl -fsSL --retry 2 --retry-delay 2 --max-time 120 "$(prebuilt_base_url)/$tag/hexciri-settings-x86_64.tar.gz.sha256" -o "$tmp_dir/hexciri-settings-x86_64.tar.gz.sha256" 2>>"$tmp_dir/curl.log"; then
+    local curl_err=""
+    curl_err=$(tail -n 1 "$tmp_dir/curl.log" 2>/dev/null || true)
+    echo "Prebuilt Settings not available ($tag${curl_err:+: $curl_err}), building from source instead." >&2
     rm -rf "$tmp_dir"
     return 1
   fi

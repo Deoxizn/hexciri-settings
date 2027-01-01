@@ -68,6 +68,7 @@ jobs:
           SHA="${{ github.sha }}"
           TAG="sha-$SHA"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "hexciri-settings $SHA" --notes "Prebuilt Hexciri Settings $(jq -r .version manifest.json) for commit $SHA (Arch x86_64, Qt6). plugin/install downloads this tarball first and falls back to the source build on any failure."
+            gh release create "$TAG" hexciri-settings-x86_64.tar.gz hexciri-settings-x86_64.tar.gz.sha256 --title "hexciri-settings $SHA" --notes "Prebuilt Hexciri Settings $(jq -r .version manifest.json) for commit $SHA (Arch x86_64, Qt6). plugin/install downloads this tarball first and falls back to the source build on any failure."
+          else
+            gh release upload "$TAG" hexciri-settings-x86_64.tar.gz hexciri-settings-x86_64.tar.gz.sha256 --clobber
           fi
-          gh release upload "$TAG" hexciri-settings-x86_64.tar.gz hexciri-settings-x86_64.tar.gz.sha256 --clobber
