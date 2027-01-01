@@ -9,6 +9,10 @@ SettingsPage {
     lists: ["themes"]
 
     readonly property var themes: backend.lists.themes || []
+    property string modeFilter: "all"
+    readonly property var darkThemes: themes.filter(t => t.mode !== "light")
+    readonly property var lightThemes: themes.filter(t => t.mode === "light")
+    readonly property var shownThemes: modeFilter === "light" ? lightThemes : (modeFilter === "dark" ? darkThemes : themes)
     readonly property string current: backend.values["appearance.theme"] || ""
     readonly property bool switching: backend.busy.indexOf("appearance.theme") >= 0
     readonly property bool installing: backend.busy.indexOf("theme.install") >= 0
@@ -21,20 +25,47 @@ SettingsPage {
 
         Item {
             width: parent.width
-            implicitHeight: grid.implicitHeight + 24
+            implicitHeight: filterBar.implicitHeight + grid.implicitHeight + 36
+
+            RowLayout {
+                id: filterBar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: ui.s(12)
+                spacing: ui.s(6)
+                OmaButton {
+                    text: qsTr("All (%1)").arg(page.themes.length)
+                    bordered: page.modeFilter === "all"
+                    onClicked: page.modeFilter = "all"
+                }
+                OmaButton {
+                    text: qsTr("Dark (%1)").arg(page.darkThemes.length)
+                    bordered: page.modeFilter === "dark"
+                    onClicked: page.modeFilter = "dark"
+                }
+                OmaButton {
+                    text: qsTr("Light (%1)").arg(page.lightThemes.length)
+                    bordered: page.modeFilter === "light"
+                    onClicked: page.modeFilter = "light"
+                }
+                Item { Layout.fillWidth: true }
+            }
 
             GridLayout {
                 id: grid
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: ui.s(12)
+                anchors.top: filterBar.bottom
+                anchors.topMargin: ui.s(10)
+                anchors.leftMargin: ui.s(12)
+                anchors.rightMargin: ui.s(12)
                 columns: Math.max(2, Math.floor(width / 150))
                 columnSpacing: 10
                 rowSpacing: 12
 
                 Repeater {
-                    model: page.themes
+                    model: page.shownThemes
                     delegate: ColumnLayout {
                         id: tile
                         required property var modelData
@@ -65,6 +96,25 @@ SettingsPage {
                                 anchors.centerIn: parent
                                 running: tile.selected && page.switching
                                 visible: running
+                            }
+                            Row {
+                                anchors.left: parent.left
+                                anchors.bottom: parent.bottom
+                                anchors.margins: ui.s(6)
+                                spacing: ui.s(3)
+                                visible: !!(tile.modelData.background || tile.modelData.accent)
+                                Repeater {
+                                    model: [tile.modelData.background, tile.modelData.foreground, tile.modelData.accent, tile.modelData.color1].filter(c => !!c)
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        width: ui.s(8)
+                                        height: ui.s(8)
+                                        radius: width / 2
+                                        color: modelData
+                                        border.width: 1
+                                        border.color: Qt.rgba(0, 0, 0, 0.35)
+                                    }
+                                }
                             }
                             HoverHandler { id: themeHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: backend.set("appearance.theme", tile.modelData.name) }

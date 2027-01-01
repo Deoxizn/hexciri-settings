@@ -357,9 +357,41 @@ ApplicationWindow {
         return item && (item instanceof TextInput || item instanceof TextEdit) && !item.readOnly
     }
 
-    Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; onActivated: win.helpVisible = !win.helpVisible }
-    Shortcut { sequences: ["Q", StandardKey.Quit]; context: Qt.ApplicationShortcut; onActivated: Qt.quit() }
-    Shortcut { sequences: [StandardKey.Find, "/"]; context: Qt.ApplicationShortcut; onActivated: { search.forceActiveFocus(); search.selectAll() } }
+    // Ported from thegoodkhiid/omarchy-settings (4ea9793), MIT License,
+    // Copyright (c) 2026 TumiAndrew.
+    function isTypeToSearchKey(event) {
+        if (win.typing() || win.helpVisible)
+            return false
+        if ((event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0)
+            return false
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab
+                || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                || event.key === Qt.Key_Escape || event.key === Qt.Key_Backspace
+                || event.key === Qt.Key_Delete)
+            return false
+        const text = event.text || ""
+        if (text.length === 0 || /^[\x00-\x1F\x7F\s]+$/.test(text))
+            return false
+        if (text === "?" || text === "/")
+            return false
+        const focused = win.activeFocusItem
+        if (focused && (focused.cursorPosition !== undefined || focused.readOnly !== undefined))
+            return false
+        // Defer while a popup or dialog owns focus.
+        if (focused && focused.popup !== undefined)
+            return false
+        if (win.Overlay && win.Overlay.overlay) {
+            const kids = win.Overlay.overlay.children
+            for (let i = 0; i < kids.length; ++i)
+                if (kids[i] && kids[i].visible)
+                    return false
+        }
+        return true
+    }
+
+    Shortcut { sequence: "?"; context: Qt.ApplicationShortcut; enabled: !win.typing(); onActivated: win.helpVisible = !win.helpVisible }
+    Shortcut { sequences: [StandardKey.Quit]; context: Qt.ApplicationShortcut; onActivated: Qt.quit() }
+    Shortcut { sequences: [StandardKey.Find, "/"]; context: Qt.ApplicationShortcut; enabled: !win.typing(); onActivated: { search.forceActiveFocus(); search.selectAll() } }
     Shortcut { sequences: [StandardKey.Undo]; context: Qt.ApplicationShortcut; enabled: !win.typing(); onActivated: backend.undo() }
     Shortcut { sequences: [StandardKey.Redo, "Ctrl+Shift+Z"]; context: Qt.ApplicationShortcut; enabled: !win.typing(); onActivated: backend.redo() }
     Shortcut { sequences: ["Alt+Left", "Ctrl+["]; context: Qt.ApplicationShortcut; onActivated: win.back() }
@@ -381,9 +413,18 @@ ApplicationWindow {
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
     Item {
+        id: rootItem
         anchors.fill: parent
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
+        Keys.onPressed: event => {
+            if (win.isTypeToSearchKey(event)) {
+                search.forceActiveFocus()
+                search.text = search.text + event.text
+                search.cursorPosition = search.text.length
+                event.accepted = true
+            }
+        }
 
         RowLayout {
             anchors.fill: parent

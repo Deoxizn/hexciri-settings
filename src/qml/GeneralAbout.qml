@@ -79,6 +79,18 @@ SettingsPage {
         InfoRow { label: qsTr("Kernel"); value: page.about.kernel || "" }
         InfoRow { label: qsTr("Up for"); value: page.about.uptimeSeconds ? page.duration(page.about.uptimeSeconds) : "" }
         ButtonRow {
+            id: copyInfoRow
+            property bool copied: false
+            Timer { id: copiedTimer; interval: 2000; onTriggered: copyInfoRow.copied = false }
+            label: qsTr("Copy system info")
+            text: copyInfoRow.copied ? qsTr("Copied") : qsTr("Copy")
+            onClicked: {
+                backend.copyText(backend.formatSystemInfo(page.about))
+                copyInfoRow.copied = true
+                copiedTimer.restart()
+            }
+        }
+        ButtonRow {
             label: qsTr("Hexciri's own About screen")
             text: qsTr("Open")
             onClicked: backend.act("about.open", [])

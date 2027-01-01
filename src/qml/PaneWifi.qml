@@ -156,7 +156,10 @@ SettingsPage {
             sublabel: qsTr("A QR code a phone can scan to join")
             glyph: "\u{F0432}"
             text: qsTr("Show Code")
-            onClicked: backend.act("summon", ["hexciri.wifiqr"])
+            onClicked: {
+                qrDialog.open()
+                backend.loadWifiShare(page.current ? page.current.ssid : "")
+            }
         }
         ButtonRow {
             label: qsTr("Internet speed")
@@ -217,6 +220,53 @@ SettingsPage {
             placeholderText: qsTr("Password")
             echoMode: TextInput.Password
             onAccepted: hiddenDialog.accept()
+        }
+    }
+
+    OmaDialog {
+        id: qrDialog
+        readonly property var share: backend.wifiShare || ({})
+        title: share.ssid ? qsTr("Join “%1”").arg(share.ssid) : qsTr("Share Wi-Fi")
+        acceptText: qsTr("Done")
+        onClosed: backend.clearWifiShare()
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: ui.s(10)
+            Spinner {
+                Layout.alignment: Qt.AlignHCenter
+                running: !!qrDialog.share.loading
+                visible: running
+            }
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                visible: !qrDialog.share.loading && !qrDialog.share.error && String(qrDialog.share.qrUrl || "").length > 0
+                width: ui.s(220)
+                height: ui.s(220)
+                radius: theme.radius
+                color: "#ffffff"
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: ui.s(8)
+                    source: qrDialog.share.qrUrl || ""
+                    sourceSize.width: 320
+                    sourceSize.height: 320
+                    cache: false
+                    smooth: false
+                    fillMode: Image.PreserveAspectFit
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                color: qrDialog.share.error ? ui.urgent : ui.muted
+                font.family: ui.font
+                font.pixelSize: ui.small
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                text: qrDialog.share.loading ? qsTr("Reading network credentials…")
+                      : (qrDialog.share.error ? qrDialog.share.error
+                         : qsTr("Scan this QR code with a phone or tablet to join %1.").arg(qrDialog.share.ssid || ""))
+            }
         }
     }
 

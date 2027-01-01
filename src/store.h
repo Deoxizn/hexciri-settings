@@ -35,6 +35,7 @@ struct Setting {
     QString label;    // English, for the CLI and search
     double min = 0, max = 0, step = 1;
     QVariantList choices; // fixed choices: values
+    bool allowCustom = false; // allow non-empty custom values alongside choices
     QString choicesList;  // or the name of the list that holds them
     QString hyprOption;   // for settings kept in the generated Hyprland file
     QVariant hexciriDefault; // what Hexciri ships, for Restore Defaults
@@ -107,6 +108,15 @@ public:
     static QString tomlValue(const QString &text, const QString &table, const QString &key);
     static QString withTomlValue(const QString &text, const QString &table, const QString &key, const QString &literal);
     static QVariantList parseWifi(const QByteArray &nmcli);
+    static QVariantMap parseWifiShowPassword(const QString &output);
+    static QString escapeWifiQrField(const QString &value);
+    static QString buildWifiQrPayload(const QString &ssid, const QString &security, const QString &password, bool hidden = false);
+    static QString parseWindowsBootEntry(const QString &efibootmgrOutput);
+    static QVariantMap inspectThemeColors(const QString &userDir, const QString &stockDir);
+    static QString formatSystemInfo(const QVariantMap &about);
+    // Reads the active Wi-Fi credentials via nmcli and returns
+    // {ssid, security, payload, error} without exposing the passphrase in URLs.
+    QVariantMap wifiShareInfo(const QString &ssid = {}) const;
     static QStringList splitTerse(const QString &line);
     static QVariantList parseKeybindings(const QString &text);
     static QVariantList parseXkbLayouts(const QString &baseLst);

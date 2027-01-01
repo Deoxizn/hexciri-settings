@@ -22,6 +22,7 @@
 #include "version.h"
 #include "backend.h"
 #include "cli.h"
+#include "qrprovider.h"
 #include "sidebuttons.h"
 #include "store.h"
 #include "theme.h"
@@ -138,6 +139,9 @@ int main(int argc, char *argv[]) {
     backend.watch();
 
     QQmlApplicationEngine engine;
+    auto *qrProvider = new QrImageProvider();
+    engine.addImageProvider("qr", qrProvider);
+    backend.setQrProvider(qrProvider);
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);

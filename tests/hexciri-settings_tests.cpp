@@ -18,6 +18,7 @@
 #include "backend.h"
 #include "hyprconf.h"
 #include "monitorlayout.h"
+#include "qrprovider.h"
 #include "statewatcher.h"
 #include "store.h"
 #include "theme.h"
@@ -2701,6 +2702,135 @@ private slots:
         for (const QString &file : QDir(QStringLiteral(SRCDIR) + "/../src/i18n").entryList({"*.json"}))
             QVERIFY2(qrc.contains("<file alias=\"i18n/" + file + "\">i18n/" + file + "</file>"),
                      qPrintable(file + " is not in resources.qrc"));
+    }
+
+    // ---- Ported batch from thegoodkhiid/omarchy-settings (4ea9793) -------------
+
+    void formatsSystemInfoWithoutReleaseChannel() {
+        const QVariantMap about{
+            {"hexciri", "2.0.0"}, {"os", "EndeavourOS"}, {"hostname", "dokoz"},
+            {"model", "Framework 13"}, {"kernel", "6.14.0"}, {"cpu", "Ryzen 7"},
+            {"gpu", "Radeon"}, {"memoryGb", 31.6}, {"diskFree", 250e9}, {"diskTotal", 500e9},
+        };
+        const QString text = Store::formatSystemInfo(about);
+        QVERIFY(text.contains("Hexciri: 2.0.0"));
+        QVERIFY(!text.contains("channel"));
+        QVERIFY(text.contains("OS: EndeavourOS"));
+        QVERIFY(text.contains("Host: dokoz (Framework 13)"));
+        QVERIFY(text.contains("Memory: 32 GB"));
+        QVERIFY(text.contains("Storage (/): 250 GB free of 500 GB"));
+    }
+
+    void parsesWindowsBootEntryAndRebootsViaBootNext() {
+        const QString efiboot =
+            "BootCurrent: 0001\n"
+            "Boot0001* Hexciri\tHD(1,GPT,abc)\n"
+            "Boot0004* Windows Boot Manager\tHD(2,GPT,def)\n";
+        QCOMPARE(Store::parseWindowsBootEntry(efiboot), QString("0004"));
+        QCOMPARE(Store::parseWindowsBootEntry("Boot0001* Hexciri\n"), QString());
+
+        QTemporaryDir dir;
+        FakeSystem sys;
+        sys.answers["efibootmgr"] = {true, 0, efiboot.toUtf8(), {}};
+        Store store(pathsIn(dir), sys.exec());
+        QCOMPARE(store.act("system.rebootWindows", {}), QString());
+        QVERIFY(sys.calls.contains("pkexec efibootmgr --bootnext 0004"));
+        QVERIFY(sys.calls.contains("hexciri-system reboot"));
+
+        sys.answers["efibootmgr"] = {true, 0, "Boot0001* Hexciri\n", {}};
+        QVERIFY(!store.act("system.rebootWindows", {}).isEmpty());
+    }
+
+    void inspectsThemeColorsAndLightDarkMode() {
+        QTemporaryDir dir;
+        const QString stockLight = dir.path() + "/stock-light";
+        const QString userOverride = dir.path() + "/user-dark";
+        const QString lumLight = dir.path() + "/lum-light";
+        const QString fileLight = dir.path() + "/file-light";
+        QDir().mkpath(stockLight);
+        QDir().mkpath(userOverride);
+        QDir().mkpath(lumLight);
+        QDir().mkpath(fileLight);
+
+        writeText(stockLight + "/colors.toml", "background = \"#101014\"\naccent = \"#a8cd76\"\nmode = \"light\"\n");
+        QCOMPARE(Store::inspectThemeColors({}, stockLight).value("mode").toString(), QString("light"));
+        QCOMPARE(Store::inspectThemeColors({}, stockLight).value("accent").toString(), QString("#a8cd76"));
+
+        writeText(userOverride + "/colors.toml", "background = \"#111111\"\nmode = \"dark\"\n");
+        QCOMPARE(Store::inspectThemeColors(userOverride, stockLight).value("mode").toString(), QString("dark"));
+
+        writeText(lumLight + "/colors.toml", "background = \"#f5f5f5\"\nforeground = \"#111111\"\nred = \"#cc0000\"\n");
+        const QVariantMap lum = Store::inspectThemeColors({}, lumLight);
+        QCOMPARE(lum.value("mode").toString(), QString("light"));
+        QCOMPARE(lum.value("isLight").toBool(), true);
+        QCOMPARE(lum.value("color1").toString(), QString("#cc0000"));
+
+        writeText(fileLight + "/colors.toml", "background = \"#202020\"\n");
+        writeText(fileLight + "/light.mode", "");
+        QCOMPARE(Store::inspectThemeColors({}, fileLight).value("mode").toString(), QString("light"));
+    }
+
+    void buildsWifiQrPayloadAndRendersMatrix() {
+        const QString showOut =
+            "SSID: Cafe;Net\n"
+            "Security: WPA2\n"
+            "Password: p:a\\s,s\"w\n\n"
+            "extra ignored\n";
+        const QVariantMap parsed = Store::parseWifiShowPassword(showOut);
+        QCOMPARE(parsed.value("ssid").toString(), QString("Cafe;Net"));
+        QCOMPARE(parsed.value("security").toString(), QString("WPA2"));
+        QCOMPARE(parsed.value("password").toString(), QString("p:a\\s,s\"w"));
+
+        QCOMPARE(Store::buildWifiQrPayload("Cafe;Net", "WPA2", "p:a\\s,s\"w", true),
+                 QString("WIFI:T:WPA;S:Cafe\\;Net;P:p\\:a\\\\s\\,s\\\"w;H:true;;"));
+        QCOMPARE(Store::buildWifiQrPayload("OpenNet", "none", "", false),
+                 QString("WIFI:T:nopass;S:OpenNet;;"));
+        QCOMPARE(Store::buildWifiQrPayload("", "WPA2", "secret", false), QString());
+
+        QVERIFY(QrImageProvider::renderQrImage({}).isNull());
+        const QImage qr = QrImageProvider::renderQrImage("WIFI:T:WPA;S:Test;P:12345678;;", 320);
+        QVERIFY(!qr.isNull());
+        QCOMPARE(qr.width(), qr.height());
+        QCOMPARE(qr.pixelColor(0, 0), QColor(Qt::white)); // quiet zone
+        bool foundBlack = false;
+        for (int y = 0; y < qr.height() && !foundBlack; ++y)
+            for (int x = 0; x < qr.width() && !foundBlack; ++x)
+                if (qr.pixelColor(x, y) == QColor(Qt::black))
+                    foundBlack = true;
+        QVERIFY(foundBlack);
+
+        QTemporaryDir dir;
+        FakeSystem sys;
+        sys.answers["nmcli dev wifi show-password"] = {true, 0, showOut.toUtf8(), {}};
+        Store store(pathsIn(dir), sys.exec());
+        const QVariantMap share = store.wifiShareInfo("Cafe;Net");
+        QCOMPARE(share.value("error").toString(), QString());
+        QCOMPARE(share.value("security").toString(), QString("WPA"));
+        QVERIFY(share.value("payload").toString().startsWith("WIFI:T:WPA;S:Cafe\\;Net;"));
+    }
+
+    void acceptsCustomClockFormats() {
+        QTemporaryDir dir;
+        FakeSystem sys;
+        Store store(pathsIn(dir), sys.exec());
+        QCOMPARE(store.write("general.clockFormat", "ddd d MMM HH:mm:ss"), QString());
+        QVERIFY(sys.calls.contains("hexciri-bar set hexciri.clock format ddd d MMM HH:mm:ss"));
+        QVERIFY(!store.write("general.clockFormat", "   ").isEmpty());
+        QVERIFY(!store.write("general.clockFormat", "HH\nmm").isEmpty());
+
+        QCOMPARE(store.write("general.clockVerticalFormat", "HH\n:\nmm"), QString());
+        QVERIFY(sys.calls.contains("hexciri-bar set hexciri.clock verticalFormat HH\n:\nmm"));
+        QVERIFY(!store.write("general.clockVerticalFormat", "").isEmpty());
+    }
+
+    void typeToSearchRemovesBareQuitBinding() {
+        const QString mainQml = readText(QStringLiteral(SRCDIR) + "/../src/Main.qml");
+        QVERIFY(!mainQml.contains("sequences: [\"Q\", StandardKey.Quit]"));
+        QVERIFY(mainQml.contains("sequences: [StandardKey.Quit]"));
+        QVERIFY(mainQml.contains("function isTypeToSearchKey(event)"));
+        QVERIFY(mainQml.contains("Keys.onPressed:"));
+        QVERIFY(mainQml.contains("sequence: \"?\"; context: Qt.ApplicationShortcut; enabled: !win.typing()"));
+        QVERIFY(mainQml.contains("sequences: [StandardKey.Find, \"/\"]; context: Qt.ApplicationShortcut; enabled: !win.typing()"));
     }
 };
 

@@ -1,6 +1,7 @@
 QT += core gui qml quick quickcontrols2 concurrent network dbus
 
-CONFIG += c++17 release
+CONFIG += c++17 release link_pkgconfig
+PKGCONFIG += libqrencode
 TARGET = hexciri-settings
 TEMPLATE = app
 
@@ -10,6 +11,7 @@ HEADERS += \
     src/hyprconf.h \
     src/monitorlayout.h \
     src/nmsecrets.h \
+    src/qrprovider.h \
     src/version.h \
     src/proc.h \
     src/sidebuttons.h \
@@ -31,6 +33,7 @@ SOURCES += \
     src/hyprconf.cpp \
     src/monitorlayout.cpp \
     src/nmsecrets.cpp \
+    src/qrprovider.cpp \
     src/hexciri.cpp \
     src/proc.cpp \
     src/statewatcher.cpp \

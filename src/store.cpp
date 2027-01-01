@@ -2,7 +2,9 @@
 
 #include "hyprconf.h"
 
+#include <QColor>
 #include <QDateTime>
+#include <cmath>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -465,8 +467,18 @@ QString Store::normalize(const Setting &setting, const QVariant &value, QVariant
                 v = c;
                 found = true;
             }
-        if (!found)
-            return tr("%1 is not one of the choices for %2").arg(value.toString(), id);
+        if (!found) {
+            if (s->allowCustom) {
+                const QString custom = value.toString();
+                if (custom.trimmed().isEmpty())
+                    return tr("%1 cannot be empty").arg(id);
+                if (id == "general.clockFormat" && (custom.contains('\n') || custom.contains('\r')))
+                    return tr("%1 must be on one line").arg(id);
+                v = custom;
+            } else {
+                return tr("%1 is not one of the choices for %2").arg(value.toString(), id);
+            }
+        }
     }
     out = v;
     return {};
@@ -647,11 +659,15 @@ void Store::build() {
         s.write = [this](const QVariant &v) { return runOk("timedatectl", {"set-ntp", v.toBool() ? "true" : "false"}, 120000); };
         add(s);
     }
-    add(commandSetting("general.clockFormat", "general", "Clock in the bar",
-        strings({"dddd HH:mm", "dddd h:mm AP", "dddd HH:mm:ss", "dddd h:mm:ss AP", "HH:mm", "h:mm AP",
-                 "ddd d MMM HH:mm", "ddd d MMM h:mm AP", "d MMMM 'W'ww yyyy", "yyyy-MM-dd HH:mm"}),
-        [this] { return output("hexciri-bar", {"get", "hexciri.clock", "format"}); },
-        [this](const QString &v) { return runOk("hexciri-bar", {"set", "hexciri.clock", "format", v}); }));
+    {
+        Setting clock = commandSetting("general.clockFormat", "general", "Clock in the bar",
+            strings({"dddd HH:mm", "dddd h:mm AP", "dddd HH:mm:ss", "dddd h:mm:ss AP", "HH:mm", "h:mm AP",
+                     "ddd d MMM HH:mm", "ddd d MMM h:mm AP", "d MMMM 'W'ww yyyy", "yyyy-MM-dd HH:mm"}),
+            [this] { return output("hexciri-bar", {"get", "hexciri.clock", "format"}); },
+            [this](const QString &v) { return runOk("hexciri-bar", {"set", "hexciri.clock", "format", v}); });
+        clock.allowCustom = true;
+        add(clock);
+    }
     add(commandSetting("general.browser", "general", "Web browser",
         strings({"chromium", "chrome", "brave", "brave-origin", "edge", "firefox", "zen"}),
         [this] { return output("hexciri-default-browser", {}); },
@@ -1315,15 +1331,21 @@ QVariant Store::list(const QString &name) {
         const QString current = output("hexciri-theme-current", {});
         for (const QString &theme : output("hexciri-theme-list", {}, 10000).split('\n', Qt::SkipEmptyParts)) {
             const QString slug = theme.toLower().replace(' ', '-');
+            const QString userDir = m_paths.config + "/hexciri/themes/" + slug;
+            const QString stockDir = m_paths.hexciri + "/themes/" + slug;
             QString preview;
-            for (const QString &dir : {m_paths.config + "/hexciri/themes/" + slug, m_paths.hexciri + "/themes/" + slug})
+            for (const QString &dir : {userDir, stockDir})
                 if (preview.isEmpty() && QFileInfo::exists(dir + "/preview.png"))
                     preview = QUrl::fromLocalFile(dir + "/preview.png").toString();
+            const QVariantMap colors = inspectThemeColors(userDir, stockDir);
             // Themes the user added (or customized) live in their config;
             // only those can be removed.
-            out << entry({{"name", theme}, {"slug", slug}, {"preview", preview}, {"current", theme == current},
-                          {"custom", QFileInfo(m_paths.config + "/hexciri/themes/" + slug).isDir()},
-                          {"stock", QFileInfo(m_paths.hexciri + "/themes/" + slug).isDir()}});
+            QVariantMap item = entry({{"name", theme}, {"slug", slug}, {"preview", preview}, {"current", theme == current},
+                                      {"custom", QFileInfo(userDir).isDir()},
+                                      {"stock", QFileInfo(stockDir).isDir()}});
+            for (auto it = colors.constBegin(); it != colors.constEnd(); ++it)
+                item.insert(it.key(), it.value());
+            out << item;
         }
         return out;
     }
@@ -1847,10 +1869,212 @@ QString Store::act(const QString &action, const QVariantList &args) {
         return runOk("hexciri-system-lock", {}, 5000);
     if (action == "system.firmware")
         return runOk("hexciri-system", {"firmware"}, 10000);
+    if (action == "system.rebootWindows") {
+        const QString num = parseWindowsBootEntry(output("efibootmgr", {}, 5000));
+        static const QRegularExpression validNum("^[0-9A-Fa-f]{4}$");
+        if (!validNum.match(num).hasMatch())
+            return tr("Windows Boot Manager entry was not found");
+        if (QString err = runOk("pkexec", {"efibootmgr", "--bootnext", num}, 120000); !err.isEmpty())
+            return err;
+        return runOk("hexciri-system", {"reboot"}, 10000);
+    }
     if (action == "notifications.test")
         return runOk("hexciri-notification-send", {"-g", "󰂚", "Settings", "This is how notifications look."}, 5000);
     if (action == "about.open")
         return launch("hexciri-launch-about", {});
 
     return actMore(action, args);
+}
+
+// Helpers ported from thegoodkhiid/omarchy-settings (4ea9793), MIT License,
+// Copyright (c) 2026 TumiAndrew.
+
+QVariantMap Store::parseWifiShowPassword(const QString &output) {
+    QVariantMap result;
+    for (QString line : output.split('\n')) {
+        if (line.endsWith('\r'))
+            line.chop(1);
+        const QString trimmed = line.trimmed();
+        if (trimmed.isEmpty())
+            break;
+        if (!result.contains("ssid") && line.startsWith("SSID:")) {
+            result["ssid"] = line.startsWith("SSID: ") ? line.mid(6) : line.mid(5).trimmed();
+        } else if (!result.contains("security") && line.startsWith("Security:")) {
+            result["security"] = line.mid(9).trimmed();
+        } else if (!result.contains("password") && line.startsWith("Password:")) {
+            result["password"] = line.startsWith("Password: ") ? line.mid(10) : line.mid(9).trimmed();
+        }
+    }
+    return result;
+}
+
+QString Store::escapeWifiQrField(const QString &value) {
+    QString out;
+    out.reserve(value.size() + 8);
+    for (const QChar c : value) {
+        if (c == '\\' || c == ';' || c == ',' || c == '"' || c == ':')
+            out.append('\\');
+        out.append(c);
+    }
+    return out;
+}
+
+QString Store::buildWifiQrPayload(const QString &ssid, const QString &security, const QString &password, bool hidden) {
+    if (ssid.isEmpty())
+        return {};
+    const QString secLower = security.trimmed().toLower();
+    QString qrType;
+    if (password.isEmpty() || secLower.isEmpty() || secLower == "none" || secLower == "open" || secLower == "nopass")
+        qrType = QStringLiteral("nopass");
+    else if (secLower.contains("wep"))
+        qrType = QStringLiteral("WEP");
+    else
+        qrType = QStringLiteral("WPA");
+
+    QString payload = QStringLiteral("WIFI:T:%1;S:%2;").arg(qrType, escapeWifiQrField(ssid));
+    if (qrType != "nopass")
+        payload += QStringLiteral("P:%1;").arg(escapeWifiQrField(password));
+    if (hidden)
+        payload += QStringLiteral("H:true;");
+    payload += QLatin1Char(';');
+    return payload;
+}
+
+QVariantMap Store::wifiShareInfo(const QString &ssid) const {
+    const ProcResult primary = run("nmcli", {"dev", "wifi", "show-password"}, 10000);
+    if (primary.ok()) {
+        const QVariantMap parsed = parseWifiShowPassword(QString::fromUtf8(primary.out));
+        const QString foundSsid = parsed.value("ssid").toString();
+        if (!foundSsid.isEmpty()) {
+            const QString sec = parsed.value("security").toString();
+            const QString pass = parsed.value("password").toString();
+            const QString secLower = sec.trimmed().toLower();
+            const QString kind = (pass.isEmpty() || secLower.isEmpty() || secLower == "none" || secLower == "open" || secLower == "nopass")
+                                     ? QStringLiteral("Open")
+                                     : (secLower.contains("wep") ? QStringLiteral("WEP") : QStringLiteral("WPA"));
+            return {{"ssid", foundSsid}, {"security", kind}, {"payload", buildWifiQrPayload(foundSsid, sec, pass, false)}, {"error", QString()}};
+        }
+    }
+    const QString target = ssid.trimmed();
+    if (!target.isEmpty()) {
+        const ProcResult fallback = run(
+            "nmcli",
+            {"-s", "-g",
+             "802-11-wireless.ssid,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk,802-11-wireless.hidden",
+             "connection", "show", target},
+            10000);
+        if (fallback.ok()) {
+            const QStringList lines = QString::fromUtf8(fallback.out).split('\n');
+            const QString foundSsid = lines.value(0).trimmed();
+            const QString km = lines.value(1).trimmed();
+            const QString psk = lines.value(2).trimmed();
+            const bool hidden = lines.value(3).trimmed().compare("yes", Qt::CaseInsensitive) == 0;
+            if (!foundSsid.isEmpty()) {
+                const QString kmLower = km.toLower();
+                const QString kind = (psk.isEmpty() || kmLower.isEmpty() || kmLower == "none")
+                                         ? QStringLiteral("Open")
+                                         : (kmLower.contains("wep") ? QStringLiteral("WEP") : QStringLiteral("WPA"));
+                return {{"ssid", foundSsid}, {"security", kind}, {"payload", buildWifiQrPayload(foundSsid, km, psk, hidden)}, {"error", QString()}};
+            }
+        }
+        const QString err = QString::fromUtf8(fallback.err.isEmpty() ? primary.err : fallback.err).section('\n', 0, 0).trimmed();
+        return {{"ssid", target}, {"security", QString()}, {"payload", QString()}, {"error", err.isEmpty() ? tr("Unable to read Wi-Fi credentials") : err}};
+    }
+    const QString err = QString::fromUtf8(primary.err).section('\n', 0, 0).trimmed();
+    return {{"ssid", QString()}, {"security", QString()}, {"payload", QString()}, {"error", err.isEmpty() ? tr("No active Wi-Fi connection found") : err}};
+}
+
+QString Store::parseWindowsBootEntry(const QString &efibootmgrOutput) {
+    static const QRegularExpression re("^Boot([0-9A-Fa-f]{4})\\*?\\s+.*Windows Boot Manager");
+    for (const QString &raw : efibootmgrOutput.split('\n')) {
+        const auto m = re.match(raw.trimmed());
+        if (m.hasMatch())
+            return m.captured(1).toUpper();
+    }
+    return {};
+}
+
+QVariantMap Store::inspectThemeColors(const QString &userDir, const QString &stockDir) {
+    QVariantMap info{
+        {"mode", QStringLiteral("dark")}, {"isLight", false},
+        {"background", QString()}, {"foreground", QString()}, {"accent", QString()},
+        {"color1", QString()}, {"color2", QString()}, {"color4", QString()},
+    };
+    QHash<QString, QString> kv;
+    auto readToml = [&kv](const QString &filePath) {
+        QFile f(filePath);
+        if (!f.open(QIODevice::ReadOnly))
+            return;
+        static const QRegularExpression lineRe(
+            QStringLiteral("^\\s*([A-Za-z0-9_]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^#\\s]+))"));
+        for (const QString &raw : QString::fromUtf8(f.readAll()).split('\n')) {
+            const auto m = lineRe.match(raw);
+            if (!m.hasMatch())
+                continue;
+            const QString key = m.captured(1).toLower();
+            QString val = !m.captured(2).isEmpty() ? m.captured(2)
+                          : (!m.captured(3).isEmpty() ? m.captured(3) : m.captured(4));
+            kv.insert(key, val.trimmed());
+        }
+    };
+    if (!stockDir.isEmpty())
+        readToml(stockDir + "/colors.toml");
+    if (!userDir.isEmpty())
+        readToml(userDir + "/colors.toml");
+
+    const QString bgHex = kv.value("background", kv.value("bg", kv.value("color0")));
+    const QString fgHex = kv.value("foreground", kv.value("fg", kv.value("color7")));
+    const QString accentHex = kv.value("accent", kv.value("blue", kv.value("color4")));
+    info["background"] = bgHex;
+    info["foreground"] = fgHex;
+    info["accent"] = accentHex;
+    info["color1"] = kv.value("red", kv.value("color1"));
+    info["color2"] = kv.value("green", kv.value("color2"));
+    info["color4"] = kv.value("blue", kv.value("color4", accentHex));
+
+    bool isLight = false;
+    const QString explicitMode = kv.value("mode", kv.value("theme_type")).toLower();
+    if (explicitMode == "light") {
+        isLight = true;
+    } else if (explicitMode == "dark") {
+        isLight = false;
+    } else if ((!userDir.isEmpty() && QFileInfo::exists(userDir + "/light.mode"))
+               || (!stockDir.isEmpty() && QFileInfo::exists(stockDir + "/light.mode"))) {
+        isLight = true;
+    } else if (!bgHex.isEmpty()) {
+        const QColor bg(bgHex);
+        if (bg.isValid()) {
+            auto linear = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+            const double lum = 0.2126 * linear(bg.redF()) + 0.7152 * linear(bg.greenF()) + 0.0722 * linear(bg.blueF());
+            isLight = lum > 0.45;
+        }
+    }
+    info["isLight"] = isLight;
+    info["mode"] = isLight ? QStringLiteral("light") : QStringLiteral("dark");
+    return info;
+}
+
+QString Store::formatSystemInfo(const QVariantMap &about) {
+    const double memGb = about.value("memoryGb").toDouble();
+    const double diskFreeGb = about.value("diskFree").toDouble() / 1e9;
+    const double diskTotalGb = about.value("diskTotal").toDouble() / 1e9;
+    return QStringLiteral(
+               "Hexciri: %1\n"
+               "OS: %2\n"
+               "Host: %3 (%4)\n"
+               "Kernel: %5\n"
+               "CPU: %6\n"
+               "GPU: %7\n"
+               "Memory: %8 GB\n"
+               "Storage (/): %9 GB free of %10 GB\n")
+        .arg(about.value("hexciri").toString(),
+             about.value("os").toString(),
+             about.value("hostname").toString(),
+             about.value("model").toString(),
+             about.value("kernel").toString(),
+             about.value("cpu").toString(),
+             about.value("gpu").toString(),
+             QString::number(qRound(memGb)),
+             QString::number(diskFreeGb, 'f', 0),
+             QString::number(diskTotalGb, 'f', 0));
 }

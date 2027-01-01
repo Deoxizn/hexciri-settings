@@ -110,6 +110,14 @@ SettingsPage {
             text: qsTr("Reboot…")
             onClicked: firmwareDialog.open()
         }
+        ButtonRow {
+            visible: !!page.hw.windowsBootEntry
+            label: qsTr("Reboot to Windows")
+            sublabel: qsTr("Restart once into Windows Boot Manager")
+            glyph: "\u{F05B3}"
+            text: qsTr("Reboot…")
+            onClicked: windowsRebootDialog.open()
+        }
     }
 
     SettingsGroup {
@@ -150,6 +158,23 @@ SettingsPage {
         Text {
             Layout.fillWidth: true
             text: qsTr("Your current config is kept as a backup beside the new one, so you can copy anything back.")
+            horizontalAlignment: Text.AlignLeft
+            color: ui.muted
+            font.family: ui.font
+            font.pixelSize: ui.small
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+        }
+    }
+
+    OmaDialog {
+        id: windowsRebootDialog
+        title: qsTr("Reboot to Windows?")
+        acceptText: qsTr("Reboot")
+        onAccepted: backend.act("system.rebootWindows", [])
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("Sets Windows Boot Manager for the next boot only (asks for your password), then restarts.")
             horizontalAlignment: Text.AlignLeft
             color: ui.muted
             font.family: ui.font

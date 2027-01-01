@@ -3,6 +3,9 @@ MIT License
 Copyright (c) 2026 Khalid Alhazmi
 Theme and translator code adapted from Omacut and Monologue,
 Copyright (c) David Heinemeier Hansson.
+Wi-Fi QR code rendering, Windows boot entry detection, theme mode classification,
+type-anywhere search, and system info copy adapted from thegoodkhiid/omarchy-settings
+(4ea9793), Copyright (c) 2026 TumiAndrew, under the same license.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

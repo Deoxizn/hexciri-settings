@@ -1,10 +1,14 @@
 #include "backend.h"
 
 #include "monitorlayout.h"
+#include "qrprovider.h"
 #include "statewatcher.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QJsonObject>
 #include <QPointer>
+#include <QUrl>
 
 Backend::Backend(std::shared_ptr<Store> store, QObject *parent) : QObject(parent), m_store(std::move(store)) {
     m_reads.setMaxThreadCount(4);
@@ -110,6 +114,54 @@ void Backend::dismissMessage() {
         return;
     m_message.clear();
     emit messageChanged();
+}
+
+void Backend::copyText(const QString &text) const {
+    if (QClipboard *cb = QGuiApplication::clipboard())
+        cb->setText(text);
+}
+
+QString Backend::formatSystemInfo(const QVariantMap &about) const {
+    return Store::formatSystemInfo(about);
+}
+
+void Backend::loadWifiShare(const QString &ssid) {
+    if (m_qrProvider)
+        m_qrProvider->clear();
+    m_wifiShare = {{"loading", true}, {"ssid", ssid}, {"security", QString()}, {"qrUrl", QUrl()}, {"error", QString()}};
+    emit wifiShareChanged();
+
+    QPointer<Backend> self(this);
+    auto store = m_store;
+    m_reads.start([self, store, ssid] {
+        const QVariantMap info = store->wifiShareInfo(ssid);
+        QMetaObject::invokeMethod(self.data(), [self, info] {
+            if (!self)
+                return;
+            const QString payload = info.value("payload").toString();
+            const QString err = info.value("error").toString();
+            QUrl qrUrl;
+            if (!payload.isEmpty() && self->m_qrProvider) {
+                self->m_qrProvider->setPayload(payload);
+                qrUrl = QUrl(QStringLiteral("image://qr/wifi?v=%1").arg(++self->m_wifiShareRev));
+            }
+            self->m_wifiShare = {
+                {"loading", false},
+                {"ssid", info.value("ssid").toString()},
+                {"security", info.value("security").toString()},
+                {"qrUrl", qrUrl},
+                {"error", !payload.isEmpty() || !err.isEmpty() ? err : QStringLiteral("Could not generate QR code")}
+            };
+            emit self->wifiShareChanged();
+        }, Qt::QueuedConnection);
+    });
+}
+
+void Backend::clearWifiShare() {
+    if (m_qrProvider)
+        m_qrProvider->clear();
+    m_wifiShare = {{"loading", false}, {"ssid", QString()}, {"security", QString()}, {"qrUrl", QUrl()}, {"error", QString()}};
+    emit wifiShareChanged();
 }
 
 void Backend::refresh(const QString &id) {

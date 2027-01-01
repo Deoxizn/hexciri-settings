@@ -98,6 +98,7 @@ void Store::buildSystem() {
         Setting s;
         s.id = "general.clockVerticalFormat"; s.pane = "general"; s.type = "choice"; s.label = "Clock in a side bar";
         s.choices = asVariants({"HH\n—\nmm", "h\n—\nmm\nAP", "dd\nMMM\n'W'ww\n''yy", "HH\nmm"});
+        s.allowCustom = true;
         s.read = [this] { return QVariant(output("hexciri-bar", {"get", "hexciri.clock", "verticalFormat"})); };
         s.write = [this](const QVariant &v) { return runOk("hexciri-bar", {"set", "hexciri.clock", "verticalFormat", v.toString()}); };
         add(s);
@@ -200,6 +201,7 @@ QVariant Store::listSystem(const QString &name) {
             {"wifiConnected", run("hexciri-network-wifi-connected", {}).ok()},
             {"keyboardTopRow", output("hexciri-device-keyboard-toprow", {})},
             {"uefi", QFileInfo("/sys/firmware/efi").isDir()},
+            {"windowsBootEntry", QFileInfo("/sys/firmware/efi").isDir() ? parseWindowsBootEntry(output("efibootmgr", {}, 5000)) : QString()},
             {"sshAgent", run("systemctl", {"--user", "-q", "is-enabled", "gcr-ssh-agent.socket"}).ok()}};
     }
     if (name == "reminders")

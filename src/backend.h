@@ -12,6 +12,7 @@
 
 #include "store.h"
 
+class QrImageProvider;
 class StateWatcher;
 
 // The window's view of the Store. Reads run on a small thread pool and writes
@@ -26,6 +27,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY historyChanged)
     Q_PROPERTY(QVariantList index READ index CONSTANT)
+    Q_PROPERTY(QVariantMap wifiShare READ wifiShare NOTIFY wifiShareChanged)
 
 public:
     explicit Backend(std::shared_ptr<Store> store, QObject *parent = nullptr);
@@ -37,7 +39,14 @@ public:
     QString message() const { return m_message; }
     bool canUndo() const { return !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }
+    QVariantMap wifiShare() const { return m_wifiShare; }
     QVariantList index() const;
+
+    void setQrProvider(QrImageProvider *provider) { m_qrProvider = provider; }
+    Q_INVOKABLE void copyText(const QString &text) const;
+    Q_INVOKABLE QString formatSystemInfo(const QVariantMap &about) const;
+    Q_INVOKABLE void loadWifiShare(const QString &ssid = {});
+    Q_INVOKABLE void clearWifiShare();
 
     // Describes one setting for its row: type, range, fixed choices.
     Q_INVOKABLE QVariantMap meta(const QString &id) const;
@@ -87,6 +96,7 @@ signals:
     void historyChanged();
     // An action finished; `error` is empty when it worked.
     void actionFinished(const QString &action, const QString &error);
+    void wifiShareChanged();
 
 private:
     struct Change { QString id; QVariant before; QVariant after; };
@@ -110,6 +120,9 @@ private:
     // run once more when the first finishes so a change between is not lost.
     QSet<QString> m_reading, m_readAgain, m_loadAgain;
     StateWatcher *m_watcher = nullptr;
+    QrImageProvider *m_qrProvider = nullptr;
+    QVariantMap m_wifiShare;
+    int m_wifiShareRev = 0;
     QString m_message;
     QList<Change> m_undo, m_redo;
     QString m_lastId;
